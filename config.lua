@@ -1,7 +1,7 @@
--- DietCoke Configuration (Red Edition, No Admin)
+-- DietCoke Configuration (Red Edition, Flat Root Compatible)
 local Config = {
     Brand = "DietCoke",
-    Version = "v6.0 RED",
+    Version = "v6.1 RED",
     Discord = "https://discord.gg/AJkXtHgY9v",
     RepoRawBase = "https://raw.githubusercontent.com/freshen6xy-star/DietCoke/main/",
     Prefix = ";",

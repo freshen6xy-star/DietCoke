@@ -138,10 +138,8 @@ function Helpers.ApplyShader(brand, mode)
         Lighting.Brightness = 2
         return
     end
-    local cc = Instance.new("ColorCorrectionEffect")
-    cc.Name = "DC_CC"
-    local bl = Instance.new("BloomEffect")
-    bl.Name = "DC_BL"
+    local cc = Instance.new("ColorCorrectionEffect"); cc.Name = "DC_CC"
+    local bl = Instance.new("BloomEffect"); bl.Name = "DC_BL"
     if mode == "Realistic" then
         cc.Contrast = 0.12; cc.Saturation = 0.12; bl.Intensity = 0.35; Lighting.Brightness = 2.35
     elseif mode == "Cinematic" then
@@ -149,31 +147,18 @@ function Helpers.ApplyShader(brand, mode)
     elseif mode == "Super" then
         cc.Contrast = 0.25; cc.Saturation = 0.28; bl.Intensity = 0.6; Lighting.Brightness = 2.65
     end
-    cc.Parent = Lighting
-    bl.Parent = Lighting
+    cc.Parent = Lighting; bl.Parent = Lighting
     Helpers.Notify(brand, "Shader: " .. mode)
 end
 
 function Helpers.ResetAll(brand)
-    State.Noclip = false
-    State.Fly = false
-    State.SpinSpeed = 0
-    State.FlingActive = false
-    State.SpamRunning = false
-    State.OrbitTarget = nil
-    State.FollowTarget = nil
-    State.CopySync = false
-    State.AlignMode = nil
+    State.Noclip = false; State.Fly = false; State.SpinSpeed = 0; State.FlingActive = false; State.SpamRunning = false
+    State.OrbitTarget = nil; State.FollowTarget = nil; State.CopySync = false; State.AlignMode = nil
     Helpers.ClearFly()
     workspace.Gravity = 196.2
     local _, hum = Helpers.GetRoot(LocalPlayer)
-    if hum then
-        hum.WalkSpeed = 16
-        hum.JumpPower = 50
-        hum.HipHeight = 0
-    end
-    local blur = Lighting:FindFirstChild("DCBlur")
-    if blur then blur:Destroy() end
+    if hum then hum.WalkSpeed = 16; hum.JumpPower = 50; hum.HipHeight = 0 end
+    local blur = Lighting:FindFirstChild("DCBlur"); if blur then blur:Destroy() end
     Helpers.ApplyShader(brand, "Off")
     Helpers.Notify(brand, "All effects reset")
 end

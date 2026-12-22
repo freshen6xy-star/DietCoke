@@ -1,25 +1,22 @@
--- DietCoke Modular Entrypoint (Single Heartbeat Scheduler)
+-- DietCoke Entrypoint (Flat Root Compatible)
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 
 local LocalPlayer = Players.LocalPlayer
 
-local function loadMod(path)
-    if type(DietCoke_Modules) == "table" and DietCoke_Modules[path] then
-        return DietCoke_Modules[path]()
-    end
+local function loadMod(fileName)
     local base = "https://raw.githubusercontent.com/freshen6xy-star/DietCoke/main/"
-    return loadstring(game:HttpGet(base .. path))()
+    return loadstring(game:HttpGet(base .. fileName))()
 end
 
 local Config = loadMod("config.lua")
-local Core = loadMod("core/state.lua")
+local Core = loadMod("state.lua")
 local State, Helpers = Core.State, Core.Helpers
-local CommandsMod = loadMod("core/commands.lua")
-local Motion = loadMod("modules/motion.lua")
-local Social = loadMod("modules/social.lua")
-local Visuals = loadMod("modules/visuals.lua")
-local Window = loadMod("ui/window.lua")
+local CommandsMod = loadMod("commands.lua")
+local Motion = loadMod("motion.lua")
+local Social = loadMod("social.lua")
+local Visuals = loadMod("visuals.lua")
+local Window = loadMod("window.lua")
 
 local CmdEngine = CommandsMod.Init(Config, State, Helpers)
 local UI = Window.Mount(Config, State, Helpers, CmdEngine)
@@ -28,17 +25,13 @@ LocalPlayer.Idled:Connect(function()
     if State.AntiAFK then
         pcall(function()
             local vu = game:GetService("VirtualUser")
-            vu:CaptureController()
-            vu:ClickButton2(Vector2.new())
+            vu:CaptureController(); vu:ClickButton2(Vector2.new())
         end)
     end
 end)
 
 LocalPlayer.CharacterRemoving:Connect(function()
-    State.OrbitTarget = nil
-    State.FollowTarget = nil
-    State.AlignMode = nil
-    State.Fly = false
+    State.OrbitTarget = nil; State.FollowTarget = nil; State.AlignMode = nil; State.Fly = false
     Helpers.ClearFly()
 end)
 
@@ -53,4 +46,4 @@ RunService.Heartbeat:Connect(function(dt)
     Social.Step(dt, State, Helpers)
 end)
 
-Helpers.Notify(Config.Brand, Config.Version .. " modular hub loaded!")
+Helpers.Notify(Config.Brand, Config.Version .. " loaded!")
