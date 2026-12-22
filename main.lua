@@ -1,680 +1,716 @@
--- DietCoke Hub | Final Multi-Tab Build (main.lua)
+-- DietCoke Hub | Final No-Admin Build (JAMUN-Style Layout + Full Client Features)
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
 local UserInputService = game:GetService("UserInputService")
 local Stats = game:GetService("Stats")
+local TeleportService = game:GetService("TeleportService")
+local HttpService = game:GetService("HttpService")
+local TextChatService = game:GetService("TextChatService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CoreGui = game:GetService("CoreGui")
 
 local LocalPlayer = Players.LocalPlayer
 local DISCORD_INVITE = "https://discord.gg/AJkXtHgY9v"
-local VERSION = "DietCoke v2.0 Final"
+local BRAND = "DietCoke"
+local VERSION = "v3.0"
 
 -- Safe GUI Parent
 local GuiParent = (pcall(function() return CoreGui.Name end) and CoreGui) or LocalPlayer:WaitForChild("PlayerGui")
-if GuiParent:FindFirstChild("DietCokeHub") then
-    GuiParent:FindFirstChild("DietCokeHub"):Destroy()
+if GuiParent:FindFirstChild("DietCoke_Final") then
+    GuiParent:FindFirstChild("DietCoke_Final"):Destroy()
 end
 
--- Themes (Monochrome default + extras)
+-- Themes (Monochrome default + JAMUN-style presets)
 local Themes = {
-    Monochrome = {
-        Bg = Color3.fromRGB(13, 13, 15),
-        Sidebar = Color3.fromRGB(18, 18, 21),
-        Card = Color3.fromRGB(25, 25, 29),
-        Accent = Color3.fromRGB(238, 238, 244),
-        Text = Color3.fromRGB(246, 246, 250),
-        Muted = Color3.fromRGB(142, 142, 154),
-        Border = Color3.fromRGB(46, 46, 54),
-    },
-    Obsidian = {
-        Bg = Color3.fromRGB(9, 10, 12),
-        Sidebar = Color3.fromRGB(14, 15, 19),
-        Card = Color3.fromRGB(21, 23, 29),
-        Accent = Color3.fromRGB(190, 200, 220),
-        Text = Color3.fromRGB(238, 242, 248),
-        Muted = Color3.fromRGB(125, 134, 150),
-        Border = Color3.fromRGB(38, 42, 54),
-    },
-    Midnight = {
-        Bg = Color3.fromRGB(10, 12, 20),
-        Sidebar = Color3.fromRGB(14, 18, 30),
-        Card = Color3.fromRGB(20, 26, 42),
-        Accent = Color3.fromRGB(135, 165, 255),
-        Text = Color3.fromRGB(238, 242, 255),
-        Muted = Color3.fromRGB(130, 142, 175),
-        Border = Color3.fromRGB(42, 52, 82),
-    },
-    Sakura = {
-        Bg = Color3.fromRGB(19, 13, 17),
-        Sidebar = Color3.fromRGB(26, 18, 24),
-        Card = Color3.fromRGB(36, 24, 32),
-        Accent = Color3.fromRGB(255, 165, 205),
-        Text = Color3.fromRGB(255, 242, 247),
-        Muted = Color3.fromRGB(182, 136, 156),
-        Border = Color3.fromRGB(72, 44, 58),
-    },
+    Monochrome = {Bg = Color3.fromRGB(12,12,14), Bar = Color3.fromRGB(18,18,22), Card = Color3.fromRGB(25,25,30), Accent = Color3.fromRGB(240,240,246), Text = Color3.fromRGB(246,246,250), Muted = Color3.fromRGB(145,145,158), Border = Color3.fromRGB(52,52,60)},
+    Obsidian   = {Bg = Color3.fromRGB(8,9,12),   Bar = Color3.fromRGB(13,15,20), Card = Color3.fromRGB(19,22,29), Accent = Color3.fromRGB(185,200,225), Text = Color3.fromRGB(238,242,248), Muted = Color3.fromRGB(125,135,155), Border = Color3.fromRGB(40,46,60)},
+    Midnight   = {Bg = Color3.fromRGB(9,12,20),  Bar = Color3.fromRGB(14,19,32), Card = Color3.fromRGB(20,27,44), Accent = Color3.fromRGB(120,165,255), Text = Color3.fromRGB(238,244,255), Muted = Color3.fromRGB(130,145,180), Border = Color3.fromRGB(44,58,92)},
+    Sakura     = {Bg = Color3.fromRGB(20,12,17), Bar = Color3.fromRGB(28,17,24), Card = Color3.fromRGB(38,24,33), Accent = Color3.fromRGB(255,155,200), Text = Color3.fromRGB(255,242,248), Muted = Color3.fromRGB(185,135,158), Border = Color3.fromRGB(78,45,64)},
+    Neon       = {Bg = Color3.fromRGB(10,12,16), Bar = Color3.fromRGB(14,18,24), Card = Color3.fromRGB(20,26,34), Accent = Color3.fromRGB(80,255,190),  Text = Color3.fromRGB(236,255,248), Muted = Color3.fromRGB(125,175,155), Border = Color3.fromRGB(38,85,68)},
+    Crimson    = {Bg = Color3.fromRGB(18,10,12), Bar = Color3.fromRGB(26,14,17), Card = Color3.fromRGB(36,20,24), Accent = Color3.fromRGB(255,85,105),  Text = Color3.fromRGB(255,240,242), Muted = Color3.fromRGB(180,125,132), Border = Color3.fromRGB(82,38,46)},
+    Ice        = {Bg = Color3.fromRGB(12,16,22), Bar = Color3.fromRGB(18,24,32), Card = Color3.fromRGB(24,33,44), Accent = Color3.fromRGB(150,220,255), Text = Color3.fromRGB(240,249,255), Muted = Color3.fromRGB(135,165,185), Border = Color3.fromRGB(48,72,92)},
 }
-
 local CurrentTheme = Themes.Monochrome
 
 -- State
 local State = {
     Prefix = ";",
-    Noclip = false,
-    SpinSpeed = 0,
+    TargetName = "",
+    SavedTargets = {},
+    AlignMode = nil,
+    AlignOffset = Vector3.new(0, 0, -3.2),
+    AlignSpeed = 0,
+    CopySync = false,
+    CopyDirection = "Right",
+    CopyDistance = 3.5,
     OrbitTarget = nil,
     OrbitRadius = 6,
     OrbitSpeed = 3,
     FollowTarget = nil,
-    FlyEnabled = false,
-    FlySpeed = 55,
+    SpinSpeed = 0,
+    Noclip = false,
+    Fly = false,
+    FlySpeed = 60,
     AntiAFK = true,
-    SavedTargets = {},
+    AntiSit = false,
+    SpamRunning = false,
+    SpamText = "DietCoke on top",
+    SpamDelay = 2.5,
+    NearMode = "Orbit",
+    FlingActive = false,
+    FlingPower = 9000,
+    ShaderMode = "Off",
 }
 
 -- Helpers
 local function notify(msg)
     pcall(function()
-        game:GetService("StarterGui"):SetCore("SendNotification", {
-            Title = "DietCoke",
-            Text = msg,
-            Duration = 2.4,
-        })
+        game:GetService("StarterGui"):SetCore("SendNotification", {Title = BRAND, Text = msg, Duration = 2.2})
     end)
 end
 
 local function getRoot(plr)
-    local char = plr and plr.Character
-    if not char then return nil, nil end
-    return char:FindFirstChild("HumanoidRootPart"), char:FindFirstChildOfClass("Humanoid")
+    local c = plr and plr.Character
+    return c and c:FindFirstChild("HumanoidRootPart"), c and c:FindFirstChildOfClass("Humanoid")
 end
 
-local function findPlayer(query)
-    if not query or query == "" then return nil end
-    query = query:lower()
-    for _, plr in ipairs(Players:GetPlayers()) do
-        if plr.Name:lower():sub(1, #query) == query or plr.DisplayName:lower():sub(1, #query) == query then
-            return plr
+local function findPlayer(q)
+    if not q or q == "" then return nil end
+    q = q:lower()
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= LocalPlayer and (p.Name:lower():sub(1, #q) == q or p.DisplayName:lower():sub(1, #q) == q) then
+            return p
         end
     end
-    return nil
 end
 
-local function copyInvite()
+local function getNearestPlayer()
+    local root = getRoot(LocalPlayer)
+    if not root then return nil end
+    local best, dist = nil, math.huge
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= LocalPlayer then
+            local pr = getRoot(p)
+            if pr then
+                local d = (pr.Position - root.Position).Magnitude
+                if d < dist then dist = d; best = p end
+            end
+        end
+    end
+    return best
+end
+
+local function copyText(txt, label)
     if setclipboard then
-        setclipboard(DISCORD_INVITE)
-        notify("Discord invite copied!")
+        setclipboard(txt)
+        notify((label or "Text") .. " copied!")
     else
-        notify(DISCORD_INVITE)
+        notify(txt)
     end
 end
 
--- Commands Registry
-local Commands = {}
-local CommandList = {}
-
-local function registerCommand(name, desc, fn)
-    local key = name:lower()
-    Commands[key] = fn
-    table.insert(CommandList, {Name = ";" .. key, Desc = desc})
+local function sendChatMessage(msg)
+    if not msg or msg == "" then return end
+    local ok = pcall(function()
+        local channels = TextChatService:FindFirstChild("TextChannels")
+        local rbx = channels and channels:FindFirstChild("RBXGeneral")
+        if rbx then rbx:SendAsync(msg) end
+    end)
+    if not ok then
+        pcall(function()
+            local sys = ReplicatedStorage:FindFirstChild("DefaultChatSystemChatEvents")
+            local say = sys and sys:FindFirstChild("SayMessageRequest")
+            if say then say:FireServer(msg, "All") end
+        end)
+    end
 end
 
-registerCommand("ws", "Set WalkSpeed (;ws 28)", function(args)
-    local _, hum = getRoot(LocalPlayer)
-    local val = tonumber(args[1])
-    if hum and val then hum.WalkSpeed = val; notify("WalkSpeed: " .. val) end
-end)
+local function applyShader(mode)
+    State.ShaderMode = mode
+    local old = Lighting:FindFirstChild("DC_Color")
+    if old then old:Destroy() end
+    local oldBloom = Lighting:FindFirstChild("DC_Bloom")
+    if oldBloom then oldBloom:Destroy() end
+    if mode == "Off" then
+        Lighting.Brightness = 2
+        Lighting.EnvironmentDiffuseScale = 1
+        Lighting.EnvironmentSpecularScale = 1
+        return
+    end
+    local cc = Instance.new("ColorCorrectionEffect")
+    cc.Name = "DC_Color"
+    local bl = Instance.new("BloomEffect")
+    bl.Name = "DC_Bloom"
+    if mode == "Realistic" then
+        cc.Contrast = 0.12; cc.Saturation = 0.1; bl.Intensity = 0.35; bl.Size = 18
+        Lighting.Brightness = 2.4
+    elseif mode == "Cinematic" then
+        cc.Contrast = 0.22; cc.Saturation = -0.15; cc.TintColor = Color3.fromRGB(238, 240, 250)
+        bl.Intensity = 0.45; bl.Size = 24
+        Lighting.Brightness = 2.1
+    elseif mode == "Super" then
+        cc.Contrast = 0.25; cc.Saturation = 0.28; bl.Intensity = 0.6; bl.Size = 28
+        Lighting.Brightness = 2.7
+    end
+    cc.Parent = Lighting; bl.Parent = Lighting
+    notify("Shader: " .. mode)
+end
 
-registerCommand("jp", "Set JumpPower (;jp 70)", function(args)
-    local _, hum = getRoot(LocalPlayer)
-    local val = tonumber(args[1])
-    if hum and val then hum.UseJumpPower = true; hum.JumpPower = val; notify("JumpPower: " .. val) end
-end)
+-- Command Registry (No Admin Commands)
+local Commands, CommandDocs = {}, {}
+local function regCmd(syntax, desc, fn)
+    local key = syntax:match("^;([%w_]+)")
+    if key then
+        Commands[key:lower()] = fn
+        table.insert(CommandDocs, {Syntax = syntax, Desc = desc})
+    end
+end
 
-registerCommand("gravity", "Set Gravity (;gravity 120)", function(args)
-    local val = tonumber(args[1])
-    if val then workspace.Gravity = val; notify("Gravity: " .. val) end
+regCmd(";tp <t>", "Teleport to player", function(a)
+    local t = findPlayer(a[1] or State.TargetName)
+    local r, tr = getRoot(LocalPlayer), t and getRoot(t)
+    if r and tr then r.CFrame = tr.CFrame * CFrame.new(0, 0, -3.5); notify("TP -> " .. t.Name) end
 end)
-
-registerCommand("noclip", "Toggle Noclip", function()
-    State.Noclip = not State.Noclip
+regCmd(";ws <n>", "Set WalkSpeed", function(a)
+    local _, h = getRoot(LocalPlayer)
+    if h and tonumber(a[1]) then h.WalkSpeed = tonumber(a[1]) end
+end)
+regCmd(";jp <n>", "Set JumpPower", function(a)
+    local _, h = getRoot(LocalPlayer)
+    if h and tonumber(a[1]) then h.UseJumpPower = true; h.JumpPower = tonumber(a[1]) end
+end)
+regCmd(";hh <n>", "Set HipHeight", function(a)
+    local _, h = getRoot(LocalPlayer)
+    if h and tonumber(a[1]) then h.HipHeight = tonumber(a[1]) end
+end)
+regCmd(";gravity <n>", "Set workspace gravity", function(a)
+    if tonumber(a[1]) then workspace.Gravity = tonumber(a[1]) end
+end)
+regCmd(";fly / ;unfly", "Toggle Fly", function(a)
+    State.Fly = (a[0] ~= "unfly") and not State.Fly or false
+    notify("Fly: " .. (State.Fly and "ON" or "OFF"))
+end)
+regCmd(";noclip / ;clip", "Toggle Noclip", function(a)
+    State.Noclip = (a[0] ~= "clip") and not State.Noclip or false
     notify("Noclip: " .. (State.Noclip and "ON" or "OFF"))
 end)
-
-registerCommand("fly", "Toggle Fly", function()
-    State.FlyEnabled = not State.FlyEnabled
-    notify("Fly: " .. (State.FlyEnabled and "ON" or "OFF"))
+regCmd(";spin <spd>", "Spin character", function(a)
+    State.SpinSpeed = tonumber(a[1]) or 12
 end)
-
-registerCommand("spin", "Spin character (;spin 12)", function(args)
-    State.SpinSpeed = tonumber(args[1]) or 0
-    notify("Spin: " .. State.SpinSpeed)
+regCmd(";orbit <t> [rad]", "Orbit around player", function(a)
+    if not a[1] then State.OrbitTarget = nil; return end
+    State.OrbitTarget = findPlayer(a[1]) or getNearestPlayer()
+    if tonumber(a[2]) then State.OrbitRadius = tonumber(a[2]) end
 end)
-
-registerCommand("orbit", "Orbit player (;orbit name)", function(args)
-    if not args[1] then State.OrbitTarget = nil; notify("Orbit stopped"); return end
-    local plr = findPlayer(args[1])
-    if plr then State.OrbitTarget = plr; notify("Orbiting: " .. plr.Name) end
+regCmd(";unorbit", "Stop orbit", function() State.OrbitTarget = nil end)
+regCmd(";follow <t>", "Follow player", function(a)
+    State.FollowTarget = a[1] and findPlayer(a[1]) or getNearestPlayer()
 end)
-
-registerCommand("follow", "Follow player (;follow name)", function(args)
-    if not args[1] then State.FollowTarget = nil; notify("Follow stopped"); return end
-    local plr = findPlayer(args[1])
-    if plr then State.FollowTarget = plr; notify("Following: " .. plr.Name) end
+regCmd(";unfollow", "Stop follow", function() State.FollowTarget = nil end)
+regCmd(";facebang <t>", "Front align pulse (client)", function(a)
+    local t = findPlayer(a[1] or State.TargetName) or getNearestPlayer()
+    if t then State.AlignMode = "Face"; State.FollowTarget = t; State.AlignOffset = Vector3.new(0, 0, -2.1) end
 end)
-
-registerCommand("tp", "Teleport to player (;tp name)", function(args)
-    local plr = findPlayer(args[1])
-    local root = getRoot(LocalPlayer)
-    local tRoot = plr and getRoot(plr)
-    if root and tRoot then root.CFrame = tRoot.CFrame * CFrame.new(0, 0, -4); notify("TP -> " .. plr.Name) end
+regCmd(";backshots <t>", "Back align pulse (client)", function(a)
+    local t = findPlayer(a[1] or State.TargetName) or getNearestPlayer()
+    if t then State.AlignMode = "Back"; State.FollowTarget = t; State.AlignOffset = Vector3.new(0, 0, 2.1) end
 end)
-
-registerCommand("blur", "Camera blur (;blur 16)", function(args)
-    local blur = Lighting:FindFirstChild("DietCokeBlur") or Instance.new("BlurEffect")
-    blur.Name = "DietCokeBlur"
-    blur.Size = tonumber(args[1]) or 16
-    blur.Parent = Lighting
+regCmd(";backpack <t>", "Backpack align (client)", function(a)
+    local t = findPlayer(a[1] or State.TargetName) or getNearestPlayer()
+    if t then State.AlignMode = "Static"; State.FollowTarget = t; State.AlignOffset = Vector3.new(0, 1.3, 1.6) end
 end)
-
-registerCommand("unblur", "Remove blur", function()
-    local blur = Lighting:FindFirstChild("DietCokeBlur")
-    if blur then blur:Destroy() end
+regCmd(";unweld", "Stop align / orbit / follow", function()
+    State.AlignMode = nil; State.FollowTarget = nil; State.OrbitTarget = nil; State.CopySync = false
 end)
-
-registerCommand("rejoin", "Rejoin current server", function()
-    game:GetService("TeleportService"):TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer)
+regCmd(";blur <n>", "Camera blur", function(a)
+    local b = Lighting:FindFirstChild("DCBlur") or Instance.new("BlurEffect")
+    b.Name = "DCBlur"; b.Size = tonumber(a[1]) or 16; b.Parent = Lighting
 end)
-
-registerCommand("stopall", "Reset all states", function()
-    State.Noclip = false
-    State.SpinSpeed = 0
-    State.OrbitTarget = nil
-    State.FollowTarget = nil
-    State.FlyEnabled = false
+regCmd(";unblur", "Remove blur", function()
+    local b = Lighting:FindFirstChild("DCBlur"); if b then b:Destroy() end
+end)
+regCmd(";say <msg>", "Send chat message", function(a)
+    sendChatMessage(table.concat(a, " "))
+end)
+regCmd(";rejoin", "Rejoin current server", function()
+    TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer)
+end)
+regCmd(";hop", "Server hop", function()
+    pcall(function()
+        local res = HttpService:JSONDecode(game:HttpGet("https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?sortOrder=Asc&limit=100"))
+        for _, s in ipairs(res.data or {}) do
+            if s.id ~= game.JobId and s.playing < s.maxPlayers then
+                TeleportService:TeleportToPlaceInstance(game.PlaceId, s.id, LocalPlayer)
+                return
+            end
+        end
+    end)
+end)
+regCmd(";stopall", "Reset all active effects", function()
+    State.Noclip, State.Fly, State.SpinSpeed, State.FlingActive = false, false, 0, false
+    State.OrbitTarget, State.FollowTarget, State.CopySync, State.AlignMode = nil, nil, false, nil
+    State.SpamRunning = false
     workspace.Gravity = 196.2
-    local _, hum = getRoot(LocalPlayer)
-    if hum then hum.WalkSpeed = 16; hum.JumpPower = 50 end
-    local blur = Lighting:FindFirstChild("DietCokeBlur")
-    if blur then blur:Destroy() end
+    local _, h = getRoot(LocalPlayer)
+    if h then h.WalkSpeed = 16; h.JumpPower = 50; h.HipHeight = 0 end
+    local b = Lighting:FindFirstChild("DCBlur"); if b then b:Destroy() end
+    applyShader("Off")
     notify("All effects reset")
 end)
 
-local function runCommand(raw)
-    local input = raw:gsub("^%s+", "")
-    if input == "" then return end
-    if input:sub(1, #State.Prefix) == State.Prefix then
-        input = input:sub(#State.Prefix + 1)
-    end
-    local parts = string.split(input, " ")
-    local cmdName = (parts[1] or ""):lower()
+local function runCmd(raw)
+    local s = raw:gsub("^%s+", "")
+    if s == "" then return end
+    if s:sub(1, #State.Prefix) == State.Prefix then s = s:sub(#State.Prefix + 1) end
+    local parts = string.split(s, " ")
+    local name = (parts[1] or ""):lower()
     table.remove(parts, 1)
-    local fn = Commands[cmdName]
-    if fn then task.spawn(fn, parts) else notify("Unknown cmd: " .. cmdName) end
+    parts[0] = name
+    local fn = Commands[name]
+    if fn then task.spawn(fn, parts) else notify("Unknown cmd: " .. name) end
 end
 
 -- Anti-AFK
 LocalPlayer.Idled:Connect(function()
     if State.AntiAFK then
-        local vu = game:GetService("VirtualUser")
-        vu:CaptureController()
-        vu:ClickButton2(Vector2.new())
+        pcall(function()
+            local vu = game:GetService("VirtualUser")
+            vu:CaptureController(); vu:ClickButton2(Vector2.new())
+        end)
     end
 end)
 
--- UI Root
-local ScreenGui = Instance.new("ScreenGui")
-ScreenGui.Name = "DietCokeHub"
-ScreenGui.ResetOnSpawn = false
-ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-ScreenGui.Parent = GuiParent
+-- UI Helpers
+local Gui = Instance.new("ScreenGui")
+Gui.Name = "DietCoke_Final"
+Gui.ResetOnSpawn = false
+Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+Gui.Parent = GuiParent
 
+local function corner(o, r) local c = Instance.new("UICorner", o); c.CornerRadius = UDim.new(0, r); return c end
+local function stroke(o, col) local s = Instance.new("UIStroke", o); s.Color = col or CurrentTheme.Border; s.Thickness = 1; return s end
+
+-- Floating NEAR Pill
+local NearPill = Instance.new("TextButton")
+NearPill.Size = UDim2.new(0, 152, 0, 32)
+NearPill.Position = UDim2.new(1, -170, 0.5, -16)
+NearPill.BackgroundColor3 = CurrentTheme.Bar
+NearPill.Font = Enum.Font.GothamBold
+NearPill.TextSize = 11
+NearPill.TextColor3 = CurrentTheme.Text
+NearPill.Text = "NEAR  •  " .. State.NearMode
+NearPill.Active = true; NearPill.Draggable = true
+NearPill.Parent = Gui
+corner(NearPill, 8); local nearStroke = stroke(NearPill)
+NearPill.MouseButton1Click:Connect(function()
+    local best = getNearestPlayer()
+    if not best then notify("No nearby player"); return end
+    State.TargetName = best.Name
+    if State.NearMode == "Orbit" then
+        State.OrbitTarget = (State.OrbitTarget == best) and nil or best
+        notify((State.OrbitTarget and "Orbiting " or "Stopped ") .. best.Name)
+    elseif State.NearMode == "Face" then
+        State.AlignMode = "Face"; State.FollowTarget = best; State.AlignOffset = Vector3.new(0, 0, -2.1)
+        notify("Face Align -> " .. best.Name)
+    else
+        State.AlignMode = "Back"; State.FollowTarget = best; State.AlignOffset = Vector3.new(0, 0, 2.1)
+        notify("Back Align -> " .. best.Name)
+    end
+end)
+
+-- Main Window
 local Main = Instance.new("Frame")
-Main.Name = "Main"
-Main.Size = UDim2.new(0, 560, 0, 360)
-Main.Position = UDim2.new(0.5, -280, 0.5, -180)
+Main.Size = UDim2.new(0, 640, 0, 410)
+Main.Position = UDim2.new(0.5, -320, 0.5, -205)
 Main.BackgroundColor3 = CurrentTheme.Bg
 Main.BorderSizePixel = 0
-Main.Active = true
-Main.Draggable = true
-Main.Parent = ScreenGui
-Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 12)
-local MainStroke = Instance.new("UIStroke", Main)
-MainStroke.Color = CurrentTheme.Border
-MainStroke.Thickness = 1
+Main.Active = true; Main.Draggable = true
+Main.Parent = Gui
+corner(Main, 12); local mainStroke = stroke(Main)
 
--- Top Bar
-local TopBar = Instance.new("Frame")
-TopBar.Size = UDim2.new(1, 0, 0, 42)
-TopBar.BackgroundColor3 = CurrentTheme.Sidebar
-TopBar.BorderSizePixel = 0
-TopBar.Parent = Main
-Instance.new("UICorner", TopBar).CornerRadius = UDim.new(0, 12)
+-- Header Bar
+local Top = Instance.new("Frame")
+Top.Size = UDim2.new(1, 0, 0, 44)
+Top.BackgroundColor3 = CurrentTheme.Bar
+Top.BorderSizePixel = 0
+Top.Parent = Main
+corner(Top, 12)
 
 local BrandLbl = Instance.new("TextLabel")
-BrandLbl.Size = UDim2.new(0, 220, 1, 0)
-BrandLbl.Position = UDim2.new(0, 14, 0, 0)
-BrandLbl.BackgroundTransparency = 1
-BrandLbl.Font = Enum.Font.GothamBold
-BrandLbl.TextSize = 14
-BrandLbl.TextXAlignment = Enum.TextXAlignment.Left
-BrandLbl.TextColor3 = CurrentTheme.Text
-BrandLbl.Text = VERSION
-BrandLbl.Parent = TopBar
+BrandLbl.Size = UDim2.new(0, 120, 1, 0); BrandLbl.Position = UDim2.new(0, 12, 0, 0)
+BrandLbl.BackgroundTransparency = 1; BrandLbl.Font = Enum.Font.GothamBold; BrandLbl.TextSize = 13
+BrandLbl.TextXAlignment = Enum.TextXAlignment.Left; BrandLbl.TextColor3 = CurrentTheme.Text
+BrandLbl.Text = BRAND .. "  " .. VERSION; BrandLbl.Parent = Top
 
-local StatsLbl = Instance.new("TextLabel")
-StatsLbl.Size = UDim2.new(0, 220, 1, 0)
-StatsLbl.Position = UDim2.new(1, -295, 0, 0)
-StatsLbl.BackgroundTransparency = 1
-StatsLbl.Font = Enum.Font.GothamMedium
-StatsLbl.TextSize = 11
-StatsLbl.TextXAlignment = Enum.TextXAlignment.Right
-StatsLbl.TextColor3 = CurrentTheme.Muted
-StatsLbl.Text = "FPS: -- | Ping: -- | Plrs: --"
-StatsLbl.Parent = TopBar
+local TabBar = Instance.new("Frame")
+TabBar.Size = UDim2.new(1, -210, 1, -10); TabBar.Position = UDim2.new(0, 126, 0, 5)
+TabBar.BackgroundTransparency = 1; TabBar.Parent = Top
+local tabLayout = Instance.new("UIListLayout", TabBar)
+tabLayout.FillDirection = Enum.FillDirection.Horizontal; tabLayout.Padding = UDim.new(0, 4)
 
-local HideBtn = Instance.new("TextButton")
-HideBtn.Size = UDim2.new(0, 28, 0, 28)
-HideBtn.Position = UDim2.new(1, -68, 0.5, -14)
-HideBtn.BackgroundColor3 = CurrentTheme.Card
-HideBtn.Font = Enum.Font.GothamBold
-HideBtn.TextSize = 13
-HideBtn.TextColor3 = CurrentTheme.Text
-HideBtn.Text = "-"
-HideBtn.Parent = TopBar
-Instance.new("UICorner", HideBtn).CornerRadius = UDim.new(0, 7)
+local MinBtn = Instance.new("TextButton")
+MinBtn.Size = UDim2.new(0, 28, 0, 28); MinBtn.Position = UDim2.new(1, -66, 0.5, -14)
+MinBtn.BackgroundColor3 = CurrentTheme.Card; MinBtn.Font = Enum.Font.GothamBold; MinBtn.TextColor3 = CurrentTheme.Text; MinBtn.Text = "-"
+MinBtn.Parent = Top; corner(MinBtn, 7)
 
 local CloseBtn = Instance.new("TextButton")
-CloseBtn.Size = UDim2.new(0, 28, 0, 28)
-CloseBtn.Position = UDim2.new(1, -36, 0.5, -14)
-CloseBtn.BackgroundColor3 = CurrentTheme.Card
-CloseBtn.Font = Enum.Font.GothamBold
-CloseBtn.TextSize = 14
-CloseBtn.TextColor3 = CurrentTheme.Text
-CloseBtn.Text = "×"
-CloseBtn.Parent = TopBar
-Instance.new("UICorner", CloseBtn).CornerRadius = UDim.new(0, 7)
+CloseBtn.Size = UDim2.new(0, 28, 0, 28); CloseBtn.Position = UDim2.new(1, -34, 0.5, -14)
+CloseBtn.BackgroundColor3 = CurrentTheme.Card; CloseBtn.Font = Enum.Font.GothamBold; CloseBtn.TextColor3 = CurrentTheme.Text; CloseBtn.Text = "×"
+CloseBtn.Parent = Top; corner(CloseBtn, 7)
 
--- Sidebar
-local Sidebar = Instance.new("Frame")
-Sidebar.Size = UDim2.new(0, 142, 1, -50)
-Sidebar.Position = UDim2.new(0, 8, 0, 46)
-Sidebar.BackgroundColor3 = CurrentTheme.Sidebar
-Sidebar.BorderSizePixel = 0
-Sidebar.Parent = Main
-Instance.new("UICorner", Sidebar).CornerRadius = UDim.new(0, 10)
-local SideStroke = Instance.new("UIStroke", Sidebar)
-SideStroke.Color = CurrentTheme.Border
-SideStroke.Thickness = 1
+-- Sub-Tab Strip
+local SubBar = Instance.new("Frame")
+SubBar.Size = UDim2.new(1, -16, 0, 32); SubBar.Position = UDim2.new(0, 8, 0, 50)
+SubBar.BackgroundColor3 = CurrentTheme.Bar; SubBar.Parent = Main
+corner(SubBar, 8); local subStroke = stroke(SubBar)
+local subLayout = Instance.new("UIListLayout", SubBar)
+subLayout.FillDirection = Enum.FillDirection.Horizontal; subLayout.Padding = UDim.new(0, 6)
+local subPad = Instance.new("UIPadding", SubBar); subPad.PaddingLeft = UDim.new(0, 6); subPad.PaddingTop = UDim.new(0, 4)
 
-local SideList = Instance.new("UIListLayout", Sidebar)
-SideList.Padding = UDim.new(0, 5)
-local SidePad = Instance.new("UIPadding", Sidebar)
-SidePad.PaddingTop = UDim.new(0, 8)
-SidePad.PaddingLeft = UDim.new(0, 8)
-SidePad.PaddingRight = UDim.new(0, 8)
+-- Body Area
+local Body = Instance.new("ScrollingFrame")
+Body.Size = UDim2.new(1, -16, 1, -138); Body.Position = UDim2.new(0, 8, 0, 88)
+Body.BackgroundTransparency = 1; Body.ScrollBarThickness = 4
+Body.AutomaticCanvasSize = Enum.AutomaticSize.Y; Body.CanvasSize = UDim2.new(0,0,0,0)
+Body.Parent = Main
+local bodyLayout = Instance.new("UIListLayout", Body); bodyLayout.Padding = UDim.new(0, 8)
 
--- Content Area
-local Content = Instance.new("Frame")
-Content.Size = UDim2.new(1, -166, 1, -50)
-Content.Position = UDim2.new(0, 158, 0, 46)
-Content.BackgroundTransparency = 1
-Content.Parent = Main
+-- Bottom Command Bar
+local CmdBar = Instance.new("Frame")
+CmdBar.Size = UDim2.new(1, -16, 0, 38); CmdBar.Position = UDim2.new(0, 8, 1, -44)
+CmdBar.BackgroundColor3 = CurrentTheme.Bar; CmdBar.Parent = Main
+corner(CmdBar, 8); local cmdStroke = stroke(CmdBar)
 
-local Pages = {}
-local NavButtons = {}
-local ThemedCards = {}
-local ThemedStrokes = {}
-local ThemedTexts = {}
+local CmdBox = Instance.new("TextBox")
+CmdBox.Size = UDim2.new(1, -86, 1, -8); CmdBox.Position = UDim2.new(0, 6, 0, 4)
+CmdBox.BackgroundColor3 = CurrentTheme.Card; CmdBox.PlaceholderText = "Run command (;ws 32, ;orbit name, ;facebang, ;stopall)"
+CmdBox.PlaceholderColor3 = CurrentTheme.Muted; CmdBox.Text = ""; CmdBox.ClearTextOnFocus = true
+CmdBox.Font = Enum.Font.Gotham; CmdBox.TextSize = 12; CmdBox.TextColor3 = CurrentTheme.Text; CmdBox.Parent = CmdBar
+corner(CmdBox, 6)
 
-local function registerThemeRef(card, stroke, text)
-    if card then table.insert(ThemedCards, card) end
-    if stroke then table.insert(ThemedStrokes, stroke) end
-    if text then table.insert(ThemedTexts, text) end
-end
+local RunBtn = Instance.new("TextButton")
+RunBtn.Size = UDim2.new(0, 72, 1, -8); RunBtn.Position = UDim2.new(1, -78, 0, 4)
+RunBtn.BackgroundColor3 = CurrentTheme.Accent; RunBtn.Font = Enum.Font.GothamBold; RunBtn.TextSize = 12
+RunBtn.TextColor3 = CurrentTheme.Bg; RunBtn.Text = "RUN"; RunBtn.Parent = CmdBar
+corner(RunBtn, 6)
+RunBtn.MouseButton1Click:Connect(function() runCmd(CmdBox.Text) end)
+CmdBox.FocusLost:Connect(function(e) if e then runCmd(CmdBox.Text) end end)
 
-local function createPage(name)
-    local p = Instance.new("ScrollingFrame")
-    p.Name = name
-    p.Size = UDim2.new(1, 0, 1, 0)
-    p.BackgroundTransparency = 1
-    p.BorderSizePixel = 0
-    p.ScrollBarThickness = 4
-    p.CanvasSize = UDim2.new(0, 0, 0, 0)
-    p.AutomaticCanvasSize = Enum.AutomaticSize.Y
-    p.Visible = false
-    p.Parent = Content
-
-    local layout = Instance.new("UIListLayout", p)
-    layout.Padding = UDim.new(0, 8)
-    Pages[name] = p
-    return p
-end
-
-local function switchPage(name)
-    for k, page in pairs(Pages) do
-        page.Visible = (k == name)
-    end
-    for k, btn in pairs(NavButtons) do
-        btn.BackgroundColor3 = (k == name) and CurrentTheme.Card or CurrentTheme.Sidebar
-        btn.TextColor3 = (k == name) and CurrentTheme.Accent or CurrentTheme.Muted
+-- Component Builders
+local StatsLblRef = nil
+local function clearBody()
+    StatsLblRef = nil
+    for _, ch in ipairs(Body:GetChildren()) do
+        if not ch:IsA("UIListLayout") then ch:Destroy() end
     end
 end
-
-local function makeSection(parent, title)
-    local card = Instance.new("Frame")
-    card.Size = UDim2.new(1, -6, 0, 0)
-    card.AutomaticSize = Enum.AutomaticSize.Y
-    card.BackgroundColor3 = CurrentTheme.Card
-    card.BorderSizePixel = 0
-    card.Parent = parent
-    Instance.new("UICorner", card).CornerRadius = UDim.new(0, 8)
-    local st = Instance.new("UIStroke", card)
-    st.Color = CurrentTheme.Border
-    st.Thickness = 1
-
-    local pad = Instance.new("UIPadding", card)
-    pad.PaddingTop = UDim.new(0, 10)
-    pad.PaddingBottom = UDim.new(0, 10)
-    pad.PaddingLeft = UDim.new(0, 10)
-    pad.PaddingRight = UDim.new(0, 10)
-
-    local list = Instance.new("UIListLayout", card)
-    list.Padding = UDim.new(0, 6)
-
-    local lbl = Instance.new("TextLabel")
-    lbl.Size = UDim2.new(1, 0, 0, 18)
-    lbl.BackgroundTransparency = 1
-    lbl.Font = Enum.Font.GothamBold
-    lbl.TextSize = 12
-    lbl.TextXAlignment = Enum.TextXAlignment.Left
-    lbl.TextColor3 = CurrentTheme.Text
-    lbl.Text = title
-    lbl.Parent = card
-
-    registerThemeRef(card, st, lbl)
-    return card
-end
-
-local function makeButton(parent, text, cb)
-    local b = Instance.new("TextButton")
-    b.Size = UDim2.new(1, 0, 0, 32)
-    b.BackgroundColor3 = CurrentTheme.Bg
-    b.Font = Enum.Font.GothamMedium
-    b.TextSize = 12
-    b.TextColor3 = CurrentTheme.Text
-    b.Text = text
-    b.Parent = parent
-    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
-    local st = Instance.new("UIStroke", b)
-    st.Color = CurrentTheme.Border
-    st.Thickness = 1
-    b.MouseButton1Click:Connect(cb)
-    registerThemeRef(b, st, b)
-    return b
-end
-
-local function makeSlider(parent, labelText, minV, maxV, defaultV, onChange)
-    local holder = Instance.new("Frame")
-    holder.Size = UDim2.new(1, 0, 0, 40)
-    holder.BackgroundTransparency = 1
-    holder.Parent = parent
-
-    local top = Instance.new("TextLabel")
-    top.Size = UDim2.new(1, 0, 0, 16)
-    top.BackgroundTransparency = 1
-    top.Font = Enum.Font.GothamMedium
-    top.TextSize = 11
-    top.TextXAlignment = Enum.TextXAlignment.Left
-    top.TextColor3 = CurrentTheme.Muted
-    top.Text = string.format("%s: %s", labelText, tostring(defaultV))
-    top.Parent = holder
-
-    local bar = Instance.new("Frame")
-    bar.Size = UDim2.new(1, 0, 0, 10)
-    bar.Position = UDim2.new(0, 0, 0, 22)
-    bar.BackgroundColor3 = CurrentTheme.Bg
-    bar.Parent = holder
-    Instance.new("UICorner", bar).CornerRadius = UDim.new(1, 0)
-
-    local ratio = math.clamp((defaultV - minV) / (maxV - minV), 0, 1)
-    local fill = Instance.new("Frame")
-    fill.Size = UDim2.new(ratio, 0, 1, 0)
-    fill.BackgroundColor3 = CurrentTheme.Accent
-    fill.Parent = bar
-    Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0)
-
-    local dragging = false
-    local function updateFromX(x)
-        local r = math.clamp((x - bar.AbsolutePosition.X) / math.max(bar.AbsoluteSize.X, 1), 0, 1)
-        fill.Size = UDim2.new(r, 0, 1, 0)
-        local val = math.floor((minV + (maxV - minV) * r) * 10) / 10
-        top.Text = string.format("%s: %s", labelText, tostring(val))
-        onChange(val)
+local function clearSub()
+    for _, ch in ipairs(SubBar:GetChildren()) do
+        if ch:IsA("TextButton") then ch:Destroy() end
     end
-
-    bar.InputBegan:Connect(function(inp)
-        if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
-            dragging = true
-            updateFromX(inp.Position.X)
-        end
-    end)
-    UserInputService.InputChanged:Connect(function(inp)
-        if dragging and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
-            updateFromX(inp.Position.X)
-        end
-    end)
-    UserInputService.InputEnded:Connect(function(inp)
-        if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
-            dragging = false
-        end
-    end)
-
-    registerThemeRef(bar, nil, top)
 end
-
--- Build Pages
-local HomePage = createPage("Home")
-local TargetsPage = createPage("Targets")
-local MotionPage = createPage("Motion")
-local VisualsPage = createPage("Visuals")
-local CommandsPage = createPage("Commands")
-local ThemesPage = createPage("Themes")
-
--- Sidebar Nav Buttons
-local TabOrder = {"Home", "Targets", "Motion", "Visuals", "Commands", "Themes"}
-for _, tabName in ipairs(TabOrder) do
-    local nb = Instance.new("TextButton")
-    nb.Size = UDim2.new(1, 0, 0, 32)
-    nb.BackgroundColor3 = CurrentTheme.Sidebar
-    nb.Font = Enum.Font.GothamMedium
-    nb.TextSize = 12
-    nb.TextColor3 = CurrentTheme.Muted
-    nb.Text = tabName
-    nb.Parent = Sidebar
-    Instance.new("UICorner", nb).CornerRadius = UDim.new(0, 7)
-    nb.MouseButton1Click:Connect(function() switchPage(tabName) end)
-    NavButtons[tabName] = nb
+local function card(title)
+    local f = Instance.new("Frame")
+    f.Size = UDim2.new(1, -6, 0, 0); f.AutomaticSize = Enum.AutomaticSize.Y
+    f.BackgroundColor3 = CurrentTheme.Card; f.Parent = Body
+    corner(f, 8); stroke(f)
+    local p = Instance.new("UIPadding", f); p.PaddingTop = UDim.new(0,10); p.PaddingBottom = UDim.new(0,10); p.PaddingLeft = UDim.new(0,10); p.PaddingRight = UDim.new(0,10)
+    local l = Instance.new("UIListLayout", f); l.Padding = UDim.new(0,6)
+    local t = Instance.new("TextLabel"); t.Size = UDim2.new(1,0,0,18); t.BackgroundTransparency = 1
+    t.Font = Enum.Font.GothamBold; t.TextSize = 12; t.TextXAlignment = Enum.TextXAlignment.Left
+    t.TextColor3 = CurrentTheme.Text; t.Text = title; t.Parent = f
+    return f
 end
-
--- Home Content
-local HomeSec = makeSection(HomePage, "DietCoke Hub")
-makeButton(HomeSec, "Copy Discord Invite (" .. DISCORD_INVITE .. ")", copyInvite)
-makeButton(HomeSec, "Reset All / Stop All", function() runCommand(";stopall") end)
-makeButton(HomeSec, "Rejoin Server", function() runCommand(";rejoin") end)
-
--- Targets Content
-local TargetSec = makeSection(TargetsPage, "Target Selector & Actions")
-local TargetBox = Instance.new("TextBox")
-TargetBox.Size = UDim2.new(1, 0, 0, 30)
-TargetBox.BackgroundColor3 = CurrentTheme.Bg
-TargetBox.PlaceholderText = "Enter username / display name..."
-TargetBox.PlaceholderColor3 = CurrentTheme.Muted
-TargetBox.Text = ""
-TargetBox.Font = Enum.Font.Gotham
-TargetBox.TextSize = 12
-TargetBox.TextColor3 = CurrentTheme.Text
-TargetBox.Parent = TargetSec
-Instance.new("UICorner", TargetBox).CornerRadius = UDim.new(0, 6)
-
-makeButton(TargetSec, "Orbit Target", function() runCommand(";orbit " .. TargetBox.Text) end)
-makeButton(TargetSec, "Follow Target", function() runCommand(";follow " .. TargetBox.Text) end)
-makeButton(TargetSec, "Teleport To Target", function() runCommand(";tp " .. TargetBox.Text) end)
-makeButton(TargetSec, "Stop Orbit & Follow", function()
-    State.OrbitTarget = nil
-    State.FollowTarget = nil
-    notify("Target actions stopped")
-end)
-
-makeSlider(TargetSec, "Orbit Radius", 2, 20, State.OrbitRadius, function(v) State.OrbitRadius = v end)
-makeSlider(TargetSec, "Orbit Speed", 1, 12, State.OrbitSpeed, function(v) State.OrbitSpeed = v end)
-
--- Motion Content
-local MotionSec = makeSection(MotionPage, "Movement & Controls")
-makeButton(MotionSec, "Toggle Noclip", function() runCommand(";noclip") end)
-makeButton(MotionSec, "Toggle Fly", function() runCommand(";fly") end)
-makeSlider(MotionSec, "WalkSpeed", 16, 120, 16, function(v) runCommand(";ws " .. v) end)
-makeSlider(MotionSec, "JumpPower", 50, 180, 50, function(v) runCommand(";jp " .. v) end)
-makeSlider(MotionSec, "Spin Speed", 0, 35, 0, function(v) State.SpinSpeed = v end)
-makeSlider(MotionSec, "Fly Speed", 20, 150, State.FlySpeed, function(v) State.FlySpeed = v end)
-
--- Visuals Content
-local VisSec = makeSection(VisualsPage, "Camera & Post-FX")
-makeSlider(VisSec, "Blur Size", 0, 36, 0, function(v)
-    if v <= 0 then runCommand(";unblur") else runCommand(";blur " .. v) end
-end)
-makeButton(VisSec, "Clear Camera Effects", function() runCommand(";unblur") end)
-
--- Commands Content
-local CmdSec = makeSection(CommandsPage, "Command Bar & Reference")
-local CmdInput = Instance.new("TextBox")
-CmdInput.Size = UDim2.new(1, 0, 0, 32)
-CmdInput.BackgroundColor3 = CurrentTheme.Bg
-CmdInput.PlaceholderText = "Run command (;ws 32, ;orbit name, ;noclip, ;stopall)"
-CmdInput.PlaceholderColor3 = CurrentTheme.Muted
-CmdInput.Text = ""
-CmdInput.ClearTextOnFocus = true
-CmdInput.Font = Enum.Font.Gotham
-CmdInput.TextSize = 12
-CmdInput.TextColor3 = CurrentTheme.Text
-CmdInput.Parent = CmdSec
-Instance.new("UICorner", CmdInput).CornerRadius = UDim.new(0, 6)
-CmdInput.FocusLost:Connect(function(enter)
-    if enter then runCommand(CmdInput.Text) end
-end)
-
-for _, item in ipairs(CommandList) do
-    local row = Instance.new("TextLabel")
-    row.Size = UDim2.new(1, 0, 0, 20)
-    row.BackgroundTransparency = 1
-    row.Font = Enum.Font.GothamMedium
-    row.TextSize = 11
-    row.TextXAlignment = Enum.TextXAlignment.Left
-    row.TextColor3 = CurrentTheme.Muted
-    row.Text = string.format("%s  —  %s", item.Name, item.Desc)
-    row.Parent = CmdSec
+local function btn(parent, txt, cb)
+    local b = Instance.new("TextButton"); b.Size = UDim2.new(1,0,0,30)
+    b.BackgroundColor3 = CurrentTheme.Bg; b.Font = Enum.Font.GothamMedium; b.TextSize = 12
+    b.TextColor3 = CurrentTheme.Text; b.Text = txt; b.Parent = parent
+    corner(b, 6); stroke(b); b.MouseButton1Click:Connect(cb); return b
 end
-
--- Themes Content
-local ThemeSec = makeSection(ThemesPage, "Themes")
-local function applyTheme(t)
-    CurrentTheme = t
-    Main.BackgroundColor3 = t.Bg
-    MainStroke.Color = t.Border
-    TopBar.BackgroundColor3 = t.Sidebar
-    Sidebar.BackgroundColor3 = t.Sidebar
-    SideStroke.Color = t.Border
-    BrandLbl.TextColor3 = t.Text
-    StatsLbl.TextColor3 = t.Muted
-    HideBtn.BackgroundColor3 = t.Card
-    CloseBtn.BackgroundColor3 = t.Card
-    for _, c in ipairs(ThemedCards) do c.BackgroundColor3 = t.Card end
-    for _, s in ipairs(ThemedStrokes) do s.Color = t.Border end
-    for _, tx in ipairs(ThemedTexts) do
-        if tx:IsA("TextLabel") or tx:IsA("TextButton") then
-            tx.TextColor3 = t.Text
-        end
+local function slider(parent, label, minV, maxV, defV, cb)
+    local h = Instance.new("Frame"); h.Size = UDim2.new(1,0,0,38); h.BackgroundTransparency = 1; h.Parent = parent
+    local tl = Instance.new("TextLabel"); tl.Size = UDim2.new(1,0,0,16); tl.BackgroundTransparency = 1
+    tl.Font = Enum.Font.GothamMedium; tl.TextSize = 11; tl.TextXAlignment = Enum.TextXAlignment.Left
+    tl.TextColor3 = CurrentTheme.Muted; tl.Text = label .. ": " .. tostring(defV); tl.Parent = h
+    local bar = Instance.new("Frame"); bar.Size = UDim2.new(1,0,0,9); bar.Position = UDim2.new(0,0,0,22)
+    bar.BackgroundColor3 = CurrentTheme.Bg; bar.Parent = h; corner(bar, 9)
+    local fill = Instance.new("Frame"); fill.Size = UDim2.new(math.clamp((defV-minV)/(maxV-minV),0,1),0,1,0)
+    fill.BackgroundColor3 = CurrentTheme.Accent; fill.Parent = bar; corner(fill, 9)
+    local drag = false
+    local function upd(x)
+        local r = math.clamp((x - bar.AbsolutePosition.X)/math.max(bar.AbsoluteSize.X,1),0,1)
+        fill.Size = UDim2.new(r,0,1,0)
+        local v = math.floor((minV + (maxV-minV)*r)*10)/10
+        tl.Text = label .. ": " .. tostring(v); cb(v)
     end
-    switchPage("Themes")
+    bar.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then drag = true; upd(i.Position.X) end end)
+    UserInputService.InputChanged:Connect(function(i) if drag and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then upd(i.Position.X) end end)
+    UserInputService.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then drag = false end end)
 end
 
-for tName, tData in pairs(Themes) do
-    makeButton(ThemeSec, "Apply Theme: " .. tName, function()
-        applyTheme(tData)
-        notify("Theme: " .. tName)
-    end)
-end
+-- Sections (No Admin Tab)
+local Sections = {
+    Home = {
+        Overview = function()
+            local sCard = card("Live Server Stats")
+            local sl = Instance.new("TextLabel"); sl.Size = UDim2.new(1,0,0,20); sl.BackgroundTransparency = 1
+            sl.Font = Enum.Font.GothamMedium; sl.TextSize = 12; sl.TextXAlignment = Enum.TextXAlignment.Left
+            sl.TextColor3 = CurrentTheme.Accent; sl.Text = "FPS: --  |  Ping: -- ms  |  Players: " .. #Players:GetPlayers()
+            sl.Parent = sCard; StatsLblRef = sl
 
--- TopBar Controls
-local minimized = false
-HideBtn.MouseButton1Click:Connect(function()
-    minimized = not minimized
-    Sidebar.Visible = not minimized
-    Content.Visible = not minimized
-    Main.Size = minimized and UDim2.new(0, 560, 0, 42) or UDim2.new(0, 560, 0, 360)
-end)
+            local c = card("DietCoke  •  Discord & Quick Actions")
+            btn(c, "Copy Discord (" .. DISCORD_INVITE .. ")", function() copyText(DISCORD_INVITE, "Discord") end)
+            btn(c, "Rejoin Server", function() runCmd(";rejoin") end)
+            btn(c, "Server Hop", function() runCmd(";hop") end)
+            btn(c, "Copy JobId", function() copyText(tostring(game.JobId), "JobId") end)
+            btn(c, "Stop All / Reset", function() runCmd(";stopall") end)
+        end,
+    },
+    Social = {
+        Targets = function()
+            local c = card("Target Actions & Saved List")
+            local tb = Instance.new("TextBox"); tb.Size = UDim2.new(1,0,0,30); tb.BackgroundColor3 = CurrentTheme.Bg
+            tb.PlaceholderText = "Username / DisplayName..."; tb.Text = State.TargetName
+            tb.TextColor3 = CurrentTheme.Text; tb.Font = Enum.Font.Gotham; tb.TextSize = 12; tb.Parent = c; corner(tb,6)
+            tb.FocusLost:Connect(function() State.TargetName = tb.Text end)
 
-CloseBtn.MouseButton1Click:Connect(function()
-    Main.Visible = false
-end)
+            btn(c, "Face Bang (Align)", function() runCmd(";facebang " .. tb.Text) end)
+            btn(c, "Backshots (Align)", function() runCmd(";backshots " .. tb.Text) end)
+            btn(c, "Backpack (Align)", function() runCmd(";backpack " .. tb.Text) end)
+            btn(c, "Orbit Target", function() runCmd(";orbit " .. tb.Text) end)
+            btn(c, "Follow Target", function() runCmd(";follow " .. tb.Text) end)
+            btn(c, "Teleport To Target", function() runCmd(";tp " .. tb.Text) end)
+            btn(c, "Save Current Target", function()
+                local p = findPlayer(tb.Text)
+                if p and not table.find(State.SavedTargets, p.Name) then
+                    table.insert(State.SavedTargets, p.Name); notify("Saved " .. p.Name)
+                end
+            end)
+            btn(c, "Stop All Target Actions", function() runCmd(";unweld") end)
+        end,
+        CopyActions = function()
+            local c = card("Copy / Mimic Position")
+            for _, dir in ipairs({"Right", "Left", "Front", "Back"}) do
+                btn(c, "Direction: " .. dir, function() State.CopyDirection = dir; notify("Copy Dir: " .. dir) end)
+            end
+            slider(c, "Distance", 1, 15, State.CopyDistance, function(v) State.CopyDistance = v end)
+            btn(c, "Toggle Copy Sync", function()
+                State.CopySync = not State.CopySync
+                notify("Copy Sync: " .. (State.CopySync and "ON" or "OFF"))
+            end)
+            slider(c, "Orbit Radius", 2, 20, State.OrbitRadius, function(v) State.OrbitRadius = v end)
+            slider(c, "Orbit Speed", 1, 12, State.OrbitSpeed, function(v) State.OrbitSpeed = v end)
+        end,
+        ChatSpam = function()
+            local c = card("Chat Macro / Spammer (Safe Throttled)")
+            local msgBox = Instance.new("TextBox"); msgBox.Size = UDim2.new(1,0,0,30); msgBox.BackgroundColor3 = CurrentTheme.Bg
+            msgBox.Text = State.SpamText; msgBox.PlaceholderText = "Message..."
+            msgBox.TextColor3 = CurrentTheme.Text; msgBox.Font = Enum.Font.Gotham; msgBox.TextSize = 12; msgBox.Parent = c; corner(msgBox,6)
+            msgBox.FocusLost:Connect(function() State.SpamText = msgBox.Text end)
+            slider(c, "Delay (sec)", 1.5, 10, State.SpamDelay, function(v) State.SpamDelay = v end)
+            btn(c, "Send Once", function() sendChatMessage(msgBox.Text) end)
+            btn(c, "Start / Stop Spam", function()
+                State.SpamRunning = not State.SpamRunning
+                notify("Chat Spam: " .. (State.SpamRunning and "ON" or "OFF"))
+                if State.SpamRunning then
+                    task.spawn(function()
+                        while State.SpamRunning do
+                            sendChatMessage(State.SpamText)
+                            task.wait(math.max(1.5, State.SpamDelay))
+                        end
+                    end)
+                end
+            end)
+        end,
+    },
+    Motion = {
+        Motion = function()
+            local c = card("Movement Modifiers")
+            btn(c, "Toggle Noclip", function() runCmd(";noclip") end)
+            btn(c, "Toggle Fly (WASD + Space/Ctrl)", function() runCmd(";fly") end)
+            slider(c, "WalkSpeed", 16, 150, 16, function(v) runCmd(";ws " .. v) end)
+            slider(c, "JumpPower", 50, 200, 50, function(v) runCmd(";jp " .. v) end)
+            slider(c, "HipHeight", 0, 12, 0, function(v) runCmd(";hh " .. v) end)
+            slider(c, "Fly Speed", 20, 180, State.FlySpeed, function(v) State.FlySpeed = v end)
+            slider(c, "Spin Speed", 0, 40, State.SpinSpeed, function(v) State.SpinSpeed = v end)
+        end,
+        Protection = function()
+            local c = card("Protection & Quick Pill")
+            btn(c, "Anti-AFK: " .. (State.AntiAFK and "ON" or "OFF"), function()
+                State.AntiAFK = not State.AntiAFK; notify("Anti-AFK: " .. (State.AntiAFK and "ON" or "OFF"))
+            end)
+            btn(c, "Anti-Sit: " .. (State.AntiSit and "ON" or "OFF"), function()
+                State.AntiSit = not State.AntiSit; notify("Anti-Sit: " .. (State.AntiSit and "ON" or "OFF"))
+            end)
+            btn(c, "Toggle NEAR Pill", function() NearPill.Visible = not NearPill.Visible end)
+            btn(c, "Cycle NEAR Mode (Orbit/Face/Back)", function()
+                if State.NearMode == "Orbit" then State.NearMode = "Face"
+                elseif State.NearMode == "Face" then State.NearMode = "Back"
+                else State.NearMode = "Orbit" end
+                NearPill.Text = "NEAR  •  " .. State.NearMode
+            end)
+        end,
+        FlingGUI = function()
+            local c = card("Velocity Fling Control (Client)")
+            slider(c, "Fling Power", 1000, 25000, State.FlingPower, function(v) State.FlingPower = v end)
+            btn(c, "Toggle Spin Fling", function()
+                State.FlingActive = not State.FlingActive
+                notify("Fling: " .. (State.FlingActive and "ON" or "OFF"))
+            end)
+        end,
+    },
+    UI = {
+        Themes = function()
+            local c = card("Themes")
+            for name, t in pairs(Themes) do
+                btn(c, "Apply Theme: " .. name, function()
+                    CurrentTheme = t
+                    Main.BackgroundColor3 = t.Bg; mainStroke.Color = t.Border
+                    Top.BackgroundColor3 = t.Bar; SubBar.BackgroundColor3 = t.Bar; subStroke.Color = t.Border
+                    CmdBar.BackgroundColor3 = t.Bar; cmdStroke.Color = t.Border
+                    NearPill.BackgroundColor3 = t.Bar; nearStroke.Color = t.Border
+                    BrandLbl.TextColor3 = t.Text; NearPill.TextColor3 = t.Text
+                    RunBtn.BackgroundColor3 = t.Accent; RunBtn.TextColor3 = t.Bg
+                    notify("Theme: " .. name)
+                end)
+            end
+        end,
+        Visuals = function()
+            local c = card("Shaders & Camera Post-FX")
+            for _, mode in ipairs({"Off", "Realistic", "Cinematic", "Super"}) do
+                btn(c, "Shader: " .. mode, function() applyShader(mode) end)
+            end
+            slider(c, "Blur Size", 0, 36, 0, function(v) runCmd(v > 0 and (";blur " .. v) or ";unblur") end)
+        end,
+    },
+    Commands = {
+        Reference = function()
+            local c = card("Searchable Commands (No Admin)")
+            local sb = Instance.new("TextBox"); sb.Size = UDim2.new(1,0,0,28); sb.BackgroundColor3 = CurrentTheme.Bg
+            sb.PlaceholderText = "Search commands..."; sb.TextColor3 = CurrentTheme.Text; sb.Font = Enum.Font.Gotham; sb.TextSize = 12; sb.Parent = c; corner(sb,6)
+            local rows = {}
+            for _, item in ipairs(CommandDocs) do
+                local l = Instance.new("TextLabel"); l.Size = UDim2.new(1,0,0,20); l.BackgroundTransparency = 1
+                l.Font = Enum.Font.GothamMedium; l.TextSize = 11; l.TextXAlignment = Enum.TextXAlignment.Left
+                l.TextColor3 = CurrentTheme.Muted; l.Text = item.Syntax .. "  —  " .. item.Desc; l.Parent = c
+                table.insert(rows, {Lbl = l, Key = (item.Syntax .. " " .. item.Desc):lower()})
+            end
+            sb:GetPropertyChangedSignal("Text"):Connect(function()
+                local q = sb.Text:lower()
+                for _, r in ipairs(rows) do r.Lbl.Visible = (q == "" or r.Key:find(q, 1, true) ~= nil) end
+            end)
+        end,
+    },
+}
 
-UserInputService.InputBegan:Connect(function(inp, gp)
-    if not gp and inp.KeyCode == Enum.KeyCode.RightShift then
-        Main.Visible = not Main.Visible
+local function openTab(tabName)
+    clearSub()
+    local map = Sections[tabName]
+    if not map then return end
+    local firstKey
+    for subName, builder in pairs(map) do
+        firstKey = firstKey or subName
+        local sb = Instance.new("TextButton"); sb.Size = UDim2.new(0, 108, 1, -8)
+        sb.BackgroundColor3 = CurrentTheme.Card; sb.Font = Enum.Font.GothamMedium; sb.TextSize = 11
+        sb.TextColor3 = CurrentTheme.Text; sb.Text = subName; sb.Parent = SubBar; corner(sb, 6)
+        sb.MouseButton1Click:Connect(function() clearBody(); builder() end)
     end
+    clearBody()
+    if firstKey then map[firstKey]() end
+end
+
+for _, tabName in ipairs({"Home", "Social", "Motion", "UI", "Commands"}) do
+    local tb = Instance.new("TextButton"); tb.Size = UDim2.new(0, 78, 1, 0)
+    tb.BackgroundColor3 = CurrentTheme.Card; tb.Font = Enum.Font.GothamMedium; tb.TextSize = 11
+    tb.TextColor3 = CurrentTheme.Text; tb.Text = tabName; tb.Parent = TabBar; corner(tb, 6)
+    tb.MouseButton1Click:Connect(function() openTab(tabName) end)
+end
+
+local mini = false
+MinBtn.MouseButton1Click:Connect(function()
+    mini = not mini
+    SubBar.Visible = not mini; Body.Visible = not mini; CmdBar.Visible = not mini
+    Main.Size = mini and UDim2.new(0, 640, 0, 44) or UDim2.new(0, 640, 0, 410)
+end)
+CloseBtn.MouseButton1Click:Connect(function() Main.Visible = false end)
+UserInputService.InputBegan:Connect(function(i, gp)
+    if not gp and i.KeyCode == Enum.KeyCode.RightShift then Main.Visible = not Main.Visible end
 end)
 
--- Single Heartbeat Loop (Stats + Motion + Orbit/Follow)
-local angle = 0
-local statsTimer = 0
+-- Single Heartbeat Loop (Zero stacked threads)
+local angle, statsTimer = 0, 0
 RunService.Heartbeat:Connect(function(dt)
     statsTimer += dt
     if statsTimer >= 0.5 then
         statsTimer = 0
-        local fps = math.floor(1 / math.max(dt, 0.001))
-        local ping = 0
-        pcall(function()
-            ping = math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue())
-        end)
-        StatsLbl.Text = string.format("FPS: %d | Ping: %d | Plrs: %d", fps, ping, #Players:GetPlayers())
+        if StatsLblRef and StatsLblRef.Parent then
+            local fps = math.floor(1 / math.max(dt, 0.001))
+            local ping = 0
+            pcall(function() ping = math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue()) end)
+            StatsLblRef.Text = string.format("FPS: %d  |  Ping: %d ms  |  Players: %d", fps, ping, #Players:GetPlayers())
+        end
     end
 
     local root, hum = getRoot(LocalPlayer)
     if not root or not hum then return end
 
+    if State.AntiSit and hum.Sit then hum.Sit = false end
+
     if State.Noclip and LocalPlayer.Character then
-        for _, part in ipairs(LocalPlayer.Character:GetDescendants()) do
-            if part:IsA("BasePart") then part.CanCollide = false end
+        for _, p in ipairs(LocalPlayer.Character:GetDescendants()) do
+            if p:IsA("BasePart") then p.CanCollide = false end
         end
     end
 
-    if State.FlyEnabled then
+    if State.Fly then
         local cam = workspace.CurrentCamera
-        local move = Vector3.zero
-        if UserInputService:IsKeyDown(Enum.KeyCode.W) then move += cam.CFrame.LookVector end
-        if UserInputService:IsKeyDown(Enum.KeyCode.S) then move -= cam.CFrame.LookVector end
-        if UserInputService:IsKeyDown(Enum.KeyCode.D) then move += cam.CFrame.RightVector end
-        if UserInputService:IsKeyDown(Enum.KeyCode.A) then move -= cam.CFrame.RightVector end
-        if UserInputService:IsKeyDown(Enum.KeyCode.Space) then move += Vector3.yAxis end
-        if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then move -= Vector3.yAxis end
-        root.AssemblyLinearVelocity = move.Magnitude > 0 and (move.Unit * State.FlySpeed) or Vector3.zero
+        local m = Vector3.zero
+        if UserInputService:IsKeyDown(Enum.KeyCode.W) then m += cam.CFrame.LookVector end
+        if UserInputService:IsKeyDown(Enum.KeyCode.S) then m -= cam.CFrame.LookVector end
+        if UserInputService:IsKeyDown(Enum.KeyCode.D) then m += cam.CFrame.RightVector end
+        if UserInputService:IsKeyDown(Enum.KeyCode.A) then m -= cam.CFrame.RightVector end
+        if UserInputService:IsKeyDown(Enum.KeyCode.Space) then m += Vector3.yAxis end
+        if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then m -= Vector3.yAxis end
+        root.AssemblyLinearVelocity = m.Magnitude > 0 and (m.Unit * State.FlySpeed) or Vector3.zero
+    end
+
+    if State.FlingActive then
+        root.AssemblyAngularVelocity = Vector3.new(0, State.FlingPower, 0)
+    end
+
+    if State.CopySync then
+        local t = findPlayer(State.TargetName) or getNearestPlayer()
+        local tr = t and getRoot(t)
+        if tr then
+            local d = State.CopyDistance
+            local off = Vector3.new(d, 0, 0)
+            if State.CopyDirection == "Left" then off = Vector3.new(-d, 0, 0)
+            elseif State.CopyDirection == "Front" then off = Vector3.new(0, 0, -d)
+            elseif State.CopyDirection == "Back" then off = Vector3.new(0, 0, d) end
+            root.CFrame = tr.CFrame * CFrame.new(off)
+            return
+        end
     end
 
     if State.OrbitTarget and State.OrbitTarget.Character then
-        local tRoot = State.OrbitTarget.Character:FindFirstChild("HumanoidRootPart")
-        if tRoot then
+        local tr = State.OrbitTarget.Character:FindFirstChild("HumanoidRootPart")
+        if tr then
             angle += dt * State.OrbitSpeed
-            local offset = Vector3.new(math.cos(angle) * State.OrbitRadius, 0, math.sin(angle) * State.OrbitRadius)
-            root.CFrame = CFrame.lookAt(tRoot.Position + offset, tRoot.Position)
+            local off = Vector3.new(math.cos(angle) * State.OrbitRadius, 0, math.sin(angle) * State.OrbitRadius)
+            root.CFrame = CFrame.lookAt(tr.Position + off, tr.Position)
             return
         end
     end
 
     if State.FollowTarget and State.FollowTarget.Character then
-        local tRoot = State.FollowTarget.Character:FindFirstChild("HumanoidRootPart")
-        if tRoot then
-            root.CFrame = tRoot.CFrame * CFrame.new(0, 0, 4)
+        local tr = State.FollowTarget.Character:FindFirstChild("HumanoidRootPart")
+        if tr then
+            local off = State.AlignOffset
+            if State.AlignMode == "Face" or State.AlignMode == "Back" then
+                off = off + Vector3.new(0, 0, math.sin(tick() * 14) * 0.9)
+            end
+            root.CFrame = tr.CFrame * CFrame.new(off)
             return
         end
     end
@@ -687,7 +723,8 @@ end)
 LocalPlayer.CharacterRemoving:Connect(function()
     State.OrbitTarget = nil
     State.FollowTarget = nil
+    State.AlignMode = nil
 end)
 
-switchPage("Home")
-notify("DietCoke v2.0 Final loaded! (RightShift to toggle)")
+openTab("Home")
+notify("DietCoke v3.0 loaded! (RightShift to toggle)")
