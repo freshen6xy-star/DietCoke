@@ -1,4 +1,4 @@
--- DIETCOKE Hub (Top-Right Pill + Dropdown + Banner Fallback + Icon Slots + Delayless)
+-- DIETCOKE Hub (Tap DIETCOKE -> Sidebar with Car BG + Home Details & Discord)
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -16,8 +16,10 @@ if old then old:Destroy() end
 
 local Config = {
 	Brand = "DIETCOKE",
-	-- Upload 62988.jpg to Roblox Decals/Images and put "rbxassetid://ID" here for guaranteed load
+	Discord = "https://discord.gg/AJkXtHgY9v",
+	-- Upload 62988_2.jpg to Roblox Decals/Images and put "rbxassetid://ID" here for instant load
 	BannerAssetId = "",
+	-- Or upload 62988_2.jpg as banner.jpg in freshen6xy-star/DietCoke (main)
 	BannerUrl = "https://raw.githubusercontent.com/freshen6xy-star/DietCoke/main/banner.jpg",
 	Accent = Color3.fromRGB(224, 34, 58),
 	AccentBright = Color3.fromRGB(255, 92, 116),
@@ -26,24 +28,12 @@ local Config = {
 	Panel = Color3.fromRGB(18, 16, 21),
 	Card = Color3.fromRGB(26, 22, 28),
 	Text = Color3.fromRGB(246, 245, 248),
-	Muted = Color3.fromRGB(160, 156, 168),
+	Muted = Color3.fromRGB(165, 160, 174),
 	Prefix = ";",
 }
 
--- Swap these rbxassetid slots with your own icons if desired; fallback tags stay visible if unloaded
-local ModuleIcons = {
-	Home    = "rbxassetid://10723407389",
-	Target  = "rbxassetid://10734884548",
-	Move    = "rbxassetid://10734982144",
-	Protect = "rbxassetid://10734976739",
-	Cmds    = "rbxassetid://10734943448",
-	Chat    = "rbxassetid://10723434711",
-	Visuals = "rbxassetid://10723346959",
-	Options = "rbxassetid://10734950309",
-}
-
 local State = {
-	Open = false,
+	SidebarOpen = false,
 	ActiveModule = "Home",
 	Target = nil,
 	NearAction = "Face Bang",
@@ -59,6 +49,8 @@ local State = {
 	Spamming = false,
 	SpamMsg = "DietCoke",
 	VisualPreset = "Default",
+	FPS = 60,
+	Ping = 0,
 }
 
 local function round(inst, r)
@@ -78,13 +70,9 @@ local function stroke(inst, col, thick, trans)
 	return s
 end
 
-local function tween(inst, props, t, style)
+local function tween(inst, props, t)
 	local ok, tw = pcall(function()
-		return TweenService:Create(
-			inst,
-			TweenInfo.new(t or 0.18, style or Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-			props
-		)
+		return TweenService:Create(inst, TweenInfo.new(t or 0.18, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), props)
 	end)
 	if ok and tw then tw:Play() end
 end
@@ -222,21 +210,6 @@ local function chatSend(msg)
 	end)
 end
 
-local function applyVisualPreset(name)
-	State.VisualPreset = name
-	pcall(function()
-		if name == "Realistic" then
-			Lighting.Brightness = 2.4
-			Lighting.GlobalShadows = true
-		elseif name == "Noir" then
-			Lighting.Brightness = 0.9
-			Lighting.GlobalShadows = true
-		else
-			Lighting.Brightness = 1.6
-		end
-	end)
-end
-
 -- Gui
 local Gui = Instance.new("ScreenGui")
 Gui.Name = "DietCoke_Hub"
@@ -245,78 +218,33 @@ Gui.IgnoreGuiInset = true
 Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 Gui.Parent = PlayerGui
 
--- Top-Right Horizontal Pill
+-- Minimal Top-Right Pill (Only DIETCOKE tap opens the Sidebar Menu)
 local TopPill = Instance.new("Frame")
-TopPill.Name = "TopRightPill"
 TopPill.AnchorPoint = Vector2.new(1, 0)
-TopPill.Size = UDim2.new(0, 404, 0, 38)
+TopPill.Size = UDim2.new(0, 152, 0, 36)
 TopPill.Position = UDim2.new(1, -12, 0, 8)
 TopPill.BackgroundColor3 = Config.Bg
 TopPill.ClipsDescendants = true
 TopPill.Parent = Gui
-round(TopPill, 19)
-local pillStroke = stroke(TopPill, Config.Accent, 1.25, 0.22)
+round(TopPill, 18)
+stroke(TopPill, Config.Accent, 1.25, 0.2)
 drag(TopPill)
 
-local PillGrad = Instance.new("UIGradient")
-PillGrad.Color = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, Color3.fromRGB(36, 12, 18)),
-	ColorSequenceKeypoint.new(0.5, Config.Bg),
-	ColorSequenceKeypoint.new(1, Color3.fromRGB(20, 14, 18)),
-})
-PillGrad.Rotation = 15
-PillGrad.Parent = TopPill
-
-local Banner = Instance.new("ImageLabel")
-Banner.Size = UDim2.new(1, 0, 1, 0)
-Banner.BackgroundTransparency = 1
-Banner.ScaleType = Enum.ScaleType.Crop
-Banner.ImageTransparency = 0.58
-Banner.ZIndex = 1
-Banner.Parent = TopPill
-
-local ClockLbl = Instance.new("TextLabel")
-ClockLbl.Size = UDim2.new(0, 68, 1, 0)
-ClockLbl.Position = UDim2.new(0, 12, 0, 0)
-ClockLbl.BackgroundTransparency = 1
-ClockLbl.Font = Enum.Font.GothamBold
-ClockLbl.TextSize = 10
-ClockLbl.TextColor3 = Config.Text
-ClockLbl.TextXAlignment = Enum.TextXAlignment.Left
-ClockLbl.ZIndex = 3
-ClockLbl.Text = "--:--"
-ClockLbl.Parent = TopPill
-
-local IconRow = Instance.new("Frame")
-IconRow.Size = UDim2.new(0, 224, 1, 0)
-IconRow.Position = UDim2.new(0, 82, 0, 0)
-IconRow.BackgroundTransparency = 1
-IconRow.ZIndex = 3
-IconRow.Parent = TopPill
-
-local IconLayout = Instance.new("UIListLayout")
-IconLayout.FillDirection = Enum.FillDirection.Horizontal
-IconLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-IconLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-IconLayout.Padding = UDim.new(0, 4)
-IconLayout.Parent = IconRow
-
 local BrandBtn = Instance.new("TextButton")
-BrandBtn.Size = UDim2.new(0, 84, 0, 26)
-BrandBtn.Position = UDim2.new(1, -92, 0.5, -13)
+BrandBtn.Size = UDim2.new(1, -8, 1, -8)
+BrandBtn.Position = UDim2.new(0, 4, 0, 4)
 BrandBtn.BackgroundColor3 = Config.Accent
 BrandBtn.Font = Enum.Font.GothamBold
-BrandBtn.TextSize = 10
+BrandBtn.TextSize = 11
 BrandBtn.TextColor3 = Config.Text
-BrandBtn.ZIndex = 4
 BrandBtn.Text = Config.Brand
 BrandBtn.Parent = TopPill
-round(BrandBtn, 13)
+round(BrandBtn, 14)
 
 -- Floating NEAR Pill (hidden until active)
 local NearPill = Instance.new("TextButton")
-NearPill.Size = UDim2.new(0, 158, 0, 32)
-NearPill.Position = UDim2.new(0.72, 0, 0.25, 0)
+NearPill.Size = UDim2.new(0, 156, 0, 32)
+NearPill.Position = UDim2.new(0.70, 0, 0.24, 0)
 NearPill.BackgroundColor3 = Config.Bg
 NearPill.Font = Enum.Font.GothamBold
 NearPill.TextSize = 10
@@ -328,38 +256,46 @@ round(NearPill, 10)
 stroke(NearPill, Config.Accent, 1, 0.35)
 drag(NearPill)
 
--- Dropdown Menu (CLOSED by default)
-local Menu = Instance.new("Frame")
-Menu.Name = "DropdownMenu"
-Menu.AnchorPoint = Vector2.new(1, 0)
-Menu.Size = UDim2.new(0, 404, 0, 0)
-Menu.Position = UDim2.new(1, -12, 0, 52)
-Menu.BackgroundColor3 = Config.Bg
-Menu.ClipsDescendants = true
-Menu.Visible = false
-Menu.Parent = Gui
-round(Menu, 14)
-local menuStroke = stroke(Menu, Config.Accent, 1.25, 0.22)
+-- Sidebar Menu (CLOSED by default, Car BG Image)
+local SidebarMenu = Instance.new("Frame")
+SidebarMenu.Name = "SidebarMenu"
+SidebarMenu.AnchorPoint = Vector2.new(1, 0)
+SidebarMenu.Size = UDim2.new(0, 360, 0, 0)
+SidebarMenu.Position = UDim2.new(1, -12, 0, 50)
+SidebarMenu.BackgroundColor3 = Config.Bg
+SidebarMenu.ClipsDescendants = true
+SidebarMenu.Visible = false
+SidebarMenu.Parent = Gui
+round(SidebarMenu, 14)
+stroke(SidebarMenu, Config.Accent, 1.3, 0.2)
 
-local MenuBanner = Instance.new("ImageLabel")
-MenuBanner.Size = UDim2.new(1, 0, 0, 56)
-MenuBanner.BackgroundTransparency = 1
-MenuBanner.ScaleType = Enum.ScaleType.Crop
-MenuBanner.ImageTransparency = 0.65
-MenuBanner.ZIndex = 1
-MenuBanner.Parent = Menu
+local SidebarBG = Instance.new("ImageLabel")
+SidebarBG.Name = "CarBackground"
+SidebarBG.Size = UDim2.new(1, 0, 1, 0)
+SidebarBG.BackgroundTransparency = 1
+SidebarBG.ScaleType = Enum.ScaleType.Crop
+SidebarBG.ImageTransparency = 0.42
+SidebarBG.ZIndex = 1
+SidebarBG.Parent = SidebarMenu
 
--- Safe banner loader with fallback
+local BGShade = Instance.new("Frame")
+BGShade.Size = UDim2.new(1, 0, 1, 0)
+BGShade.BackgroundColor3 = Config.Bg
+BGShade.BackgroundTransparency = 0.48
+BGShade.BorderSizePixel = 0
+BGShade.ZIndex = 2
+BGShade.Parent = SidebarMenu
+
+-- Safe car banner loader
 task.spawn(function()
-	local applied = false
+	local okAsset = false
 	if Config.BannerAssetId ~= "" then
-		Banner.Image = Config.BannerAssetId
-		MenuBanner.Image = Config.BannerAssetId
-		applied = true
+		SidebarBG.Image = Config.BannerAssetId
+		okAsset = true
 	end
-	if not applied and isfile and writefile and (getcustomasset or getsynasset) then
+	if not okAsset and isfile and writefile and (getcustomasset or getsynasset) then
 		pcall(function()
-			local path = "dietcoke_banner.jpg"
+			local path = "dietcoke_car_bg.jpg"
 			if not isfile(path) and game.HttpGet then
 				local data = game:HttpGet(Config.BannerUrl, true)
 				if data and #data > 100 then writefile(path, data) end
@@ -368,103 +304,146 @@ task.spawn(function()
 				local fn = getcustomasset or getsynasset
 				local asset = fn(path)
 				if asset and asset ~= "" then
-					Banner.Image = asset
-					MenuBanner.Image = asset
-					applied = true
+					SidebarBG.Image = asset
+					okAsset = true
 				end
 			end
 		end)
 	end
-	if not applied then
-		Banner.ImageTransparency = 1
-		MenuBanner.ImageTransparency = 1
+	if not okAsset then
+		SidebarBG.ImageTransparency = 1
 	end
 end)
 
-local MenuHeader = Instance.new("TextLabel")
-MenuHeader.Size = UDim2.new(1, -82, 0, 34)
-MenuHeader.Position = UDim2.new(0, 12, 0, 10)
-MenuHeader.BackgroundTransparency = 1
-MenuHeader.Font = Enum.Font.GothamBold
-MenuHeader.TextSize = 12
-MenuHeader.TextColor3 = Config.Text
-MenuHeader.TextXAlignment = Enum.TextXAlignment.Left
-MenuHeader.ZIndex = 3
-MenuHeader.Text = "DIETCOKE  •  Home"
-MenuHeader.Parent = Menu
+local MenuTop = Instance.new("Frame")
+MenuTop.Size = UDim2.new(1, -16, 0, 34)
+MenuTop.Position = UDim2.new(0, 8, 0, 8)
+MenuTop.BackgroundTransparency = 1
+MenuTop.ZIndex = 4
+MenuTop.Parent = SidebarMenu
 
-local StopPillBtn = Instance.new("TextButton")
-StopPillBtn.Size = UDim2.new(0, 62, 0, 24)
-StopPillBtn.Position = UDim2.new(1, -74, 0, 15)
-StopPillBtn.BackgroundColor3 = Config.Card
-StopPillBtn.Font = Enum.Font.GothamBold
-StopPillBtn.TextSize = 9
-StopPillBtn.TextColor3 = Config.Accent
-StopPillBtn.ZIndex = 3
-StopPillBtn.Text = "STOP"
-StopPillBtn.Parent = Menu
-round(StopPillBtn, 7)
+local MenuTitle = Instance.new("TextLabel")
+MenuTitle.Size = UDim2.new(1, -76, 1, 0)
+MenuTitle.BackgroundTransparency = 1
+MenuTitle.Font = Enum.Font.GothamBold
+MenuTitle.TextSize = 12
+MenuTitle.TextColor3 = Config.Text
+MenuTitle.TextXAlignment = Enum.TextXAlignment.Left
+MenuTitle.Text = "DIETCOKE  •  Home"
+MenuTitle.Parent = MenuTop
 
-local Scroll = Instance.new("ScrollingFrame")
-Scroll.Size = UDim2.new(1, -16, 1, -64)
-Scroll.Position = UDim2.new(0, 8, 0, 58)
-Scroll.BackgroundTransparency = 1
-Scroll.ScrollBarThickness = 3
-Scroll.ScrollBarImageColor3 = Config.Accent
-Scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
-Scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-Scroll.ZIndex = 3
-Scroll.Parent = Menu
+local StopBtn = Instance.new("TextButton")
+StopBtn.Size = UDim2.new(0, 66, 0, 26)
+StopBtn.Position = UDim2.new(1, -66, 0.5, -13)
+StopBtn.BackgroundColor3 = Config.AccentDark
+StopBtn.Font = Enum.Font.GothamBold
+StopBtn.TextSize = 9
+StopBtn.TextColor3 = Config.Text
+StopBtn.Text = "STOP"
+StopBtn.Parent = MenuTop
+round(StopBtn, 7)
 
-local List = Instance.new("UIListLayout")
-List.Padding = UDim.new(0, 7)
-List.Parent = Scroll
+-- Module Strip inside Sidebar Menu
+local ModStrip = Instance.new("ScrollingFrame")
+ModStrip.Size = UDim2.new(1, -16, 0, 30)
+ModStrip.Position = UDim2.new(0, 8, 0, 44)
+ModStrip.BackgroundTransparency = 1
+ModStrip.ScrollBarThickness = 2
+ModStrip.CanvasSize = UDim2.new(0, 560, 0, 0)
+ModStrip.ZIndex = 4
+ModStrip.Parent = SidebarMenu
 
-local function setMenuOpen(open)
-	State.Open = open
-	if open then
-		Menu.Visible = true
-		tween(Menu, { Size = UDim2.new(0, 404, 0, 324) }, 0.2)
-	else
-		tween(Menu, { Size = UDim2.new(0, 404, 0, 0) }, 0.14)
-		task.delay(0.15, function()
-			if not State.Open then Menu.Visible = false end
-		end)
+local ModLayout = Instance.new("UIListLayout")
+ModLayout.FillDirection = Enum.FillDirection.Horizontal
+ModLayout.Padding = UDim.new(0, 5)
+ModLayout.Parent = ModStrip
+
+-- Module Body
+local Body = Instance.new("ScrollingFrame")
+Body.Size = UDim2.new(1, -16, 1, -84)
+Body.Position = UDim2.new(0, 8, 0, 80)
+Body.BackgroundTransparency = 1
+Body.ScrollBarThickness = 3
+Body.ScrollBarImageColor3 = Config.Accent
+Body.CanvasSize = UDim2.new(0, 0, 0, 0)
+Body.AutomaticCanvasSize = Enum.AutomaticSize.Y
+Body.ZIndex = 4
+Body.Parent = SidebarMenu
+
+local BodyList = Instance.new("UIListLayout")
+BodyList.Padding = UDim.new(0, 7)
+BodyList.Parent = Body
+
+local function clearBody()
+	for _, ch in ipairs(Body:GetChildren()) do
+		if not ch:IsA("UIListLayout") then ch:Destroy() end
 	end
 end
 
-local function clearScroll()
-	for _, v in ipairs(Scroll:GetChildren()) do
-		if not v:IsA("UIListLayout") then v:Destroy() end
-	end
+local function makeCard(txt)
+	local f = Instance.new("Frame")
+	f.Size = UDim2.new(1, -4, 0, 66)
+	f.BackgroundColor3 = Config.Card
+	f.BackgroundTransparency = 0.2
+	f.ZIndex = 5
+	f.Parent = Body
+	round(f, 9)
+	stroke(f, Config.Panel, 1, 0.4)
+	local l = Instance.new("TextLabel")
+	l.Size = UDim2.new(1, -14, 1, -10)
+	l.Position = UDim2.new(0, 7, 0, 5)
+	l.BackgroundTransparency = 1
+	l.Font = Enum.Font.GothamMedium
+	l.TextSize = 10
+	l.TextColor3 = Config.Text
+	l.TextWrapped = true
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	l.TextYAlignment = Enum.TextYAlignment.Top
+	l.Text = txt
+	l.Parent = f
+	return f
 end
 
-local function makeRowBtn(txt, cb, active)
+local function makeBtn(txt, cb, active)
 	local b = Instance.new("TextButton")
 	b.Size = UDim2.new(1, -4, 0, 30)
 	b.BackgroundColor3 = active and Config.Accent or Config.Card
+	b.BackgroundTransparency = active and 0.05 or 0.18
 	b.Font = Enum.Font.GothamBold
 	b.TextSize = 10
 	b.TextColor3 = Config.Text
-	b.ZIndex = 4
+	b.ZIndex = 5
 	b.Text = txt
-	b.Parent = Scroll
+	b.Parent = Body
 	round(b, 8)
-	stroke(b, active and Config.AccentBright or Config.Panel, 1, 0.45)
+	stroke(b, active and Config.AccentBright or Config.Panel, 1, 0.4)
 	b.MouseButton1Click:Connect(cb)
 	return b
 end
 
 local function renderModule(mod)
 	State.ActiveModule = mod
-	MenuHeader.Text = "DIETCOKE  •  " .. mod
-	clearScroll()
+	MenuTitle.Text = "DIETCOKE  •  " .. mod
+	clearBody()
 
 	if mod == "Home" then
-		makeRowBtn("User: " .. LocalPlayer.DisplayName .. " (@" .. LocalPlayer.Name .. ")", function() end)
-		makeRowBtn("Rejoin Server", function() TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer) end)
-		makeRowBtn("Server Hop", function() TeleportService:Teleport(game.PlaceId, LocalPlayer) end)
-		makeRowBtn("Copy Discord", function() if setclipboard then setclipboard("discord.gg/dietcoke") end end)
+		makeCard(string.format(
+			"Player: %s (@%s)\nUserId: %d  |  PlaceId: %d\nTarget: %s",
+			LocalPlayer.DisplayName,
+			LocalPlayer.Name,
+			LocalPlayer.UserId,
+			game.PlaceId,
+			State.Target and (State.Target.DisplayName .. " (@" .. State.Target.Name .. ")") or "Nearest"
+		))
+		makeBtn("Copy Discord: " .. Config.Discord, function()
+			if setclipboard then setclipboard(Config.Discord) end
+		end, true)
+		makeBtn("Rejoin Server", function()
+			TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer)
+		end)
+		makeBtn("Server Hop", function()
+			TeleportService:Teleport(game.PlaceId, LocalPlayer)
+		end)
 
 	elseif mod == "Target" then
 		local box = Instance.new("TextBox")
@@ -476,14 +455,14 @@ local function renderModule(mod)
 		box.PlaceholderText = "Type jamun -> auto selects BBZ_JAMUN..."
 		box.Text = State.Target and State.Target.Name or ""
 		box.ClearTextOnFocus = false
-		box.ZIndex = 4
-		box.Parent = Scroll
+		box.ZIndex = 5
+		box.Parent = Body
 		round(box, 8)
 		box:GetPropertyChangedSignal("Text"):Connect(function()
 			State.Target = smartPick(box.Text)
 		end)
 		for _, a in ipairs({ "Face Bang", "Backshots", "Headsit", "Kiss", "Backpack", "Headpat", "Propose", "Hug", "Chest Lube", "Spectate", "Unview", "Fling" }) do
-			makeRowBtn(a, function()
+			makeBtn(a, function()
 				runAttach(a)
 				NearPill.Text = "NEAR - " .. a
 				NearPill.Visible = true
@@ -491,23 +470,23 @@ local function renderModule(mod)
 		end
 
 	elseif mod == "Move" then
-		makeRowBtn("Speed 36: " .. (State.SpeedOn and "ON" or "OFF"), function()
+		makeBtn("Speed 36: " .. (State.SpeedOn and "ON" or "OFF"), function()
 			State.SpeedOn = not State.SpeedOn
 			local h = getHum()
 			if h then h.WalkSpeed = State.SpeedOn and 36 or 16 end
 			renderModule("Move")
 		end, State.SpeedOn)
-		makeRowBtn("Noclip: " .. (State.Noclip and "ON" or "OFF"), function()
+		makeBtn("Noclip: " .. (State.Noclip and "ON" or "OFF"), function()
 			State.Noclip = not State.Noclip
 			renderModule("Move")
 		end, State.Noclip)
-		makeRowBtn("Toggle Gravity (196 / 60)", function()
+		makeBtn("Toggle Gravity (196 / 60)", function()
 			workspace.Gravity = (workspace.Gravity == 196.2) and 60 or 196.2
 		end)
 
 	elseif mod == "Protect" then
 		for _, k in ipairs({ "AntiVoid", "AntiAFK", "AntiSit" }) do
-			makeRowBtn(k .. ": " .. (State[k] and "ON" or "OFF"), function()
+			makeBtn(k .. ": " .. (State[k] and "ON" or "OFF"), function()
 				State[k] = not State[k]
 				renderModule("Protect")
 			end, State[k])
@@ -515,7 +494,7 @@ local function renderModule(mod)
 
 	elseif mod == "Cmds" then
 		for _, c in ipairs({ ";tp", ";bring", ";view", ";unview", ";ws 36", ";jp 80", ";noclip", ";re", ";spin", ";orbit", ";stop" }) do
-			makeRowBtn("Run " .. c, function()
+			makeBtn("Run " .. c, function()
 				local parts = string.split(string.sub(c, 2), " ")
 				local cmd, arg = parts[1], tonumber(parts[2])
 				local r, h = getRoot(), getHum()
@@ -549,23 +528,28 @@ local function renderModule(mod)
 		end
 
 	elseif mod == "Chat" then
-		makeRowBtn("Send Msg", function() chatSend(State.SpamMsg) end)
-		makeRowBtn("Spam: " .. (State.Spamming and "ON" or "OFF"), function()
+		makeBtn("Send Msg", function() chatSend(State.SpamMsg) end)
+		makeBtn("Spam: " .. (State.Spamming and "ON" or "OFF"), function()
 			State.Spamming = not State.Spamming
 			renderModule("Chat")
 		end, State.Spamming)
 
 	elseif mod == "Visuals" then
 		for _, v in ipairs({ "Default", "Realistic", "Noir" }) do
-			makeRowBtn("Preset: " .. v, function()
-				applyVisualPreset(v)
+			makeBtn("Preset: " .. v, function()
+				State.VisualPreset = v
+				pcall(function()
+					if v == "Realistic" then Lighting.Brightness = 2.4 Lighting.GlobalShadows = true
+					elseif v == "Noir" then Lighting.Brightness = 0.9 Lighting.GlobalShadows = true
+					else Lighting.Brightness = 1.6 end
+				end)
 				renderModule("Visuals")
 			end, State.VisualPreset == v)
 		end
 
 	elseif mod == "Options" then
-		makeRowBtn("Stop All Loops", function() clearLoops() NearPill.Visible = false end)
-		makeRowBtn("Reset Rig", function()
+		makeBtn("Stop All Loops", function() clearLoops() NearPill.Visible = false end)
+		makeBtn("Reset Rig", function()
 			clearLoops()
 			local h = getHum()
 			if h then h.Health = 0 end
@@ -573,78 +557,42 @@ local function renderModule(mod)
 	end
 end
 
--- Module Icon Buttons in Top-Right Pill (with fallback tag)
-local Modules = {
-	{ id = "Home",    tag = "H" },
-	{ id = "Target",  tag = "T" },
-	{ id = "Move",    tag = "M" },
-	{ id = "Protect", tag = "P" },
-	{ id = "Cmds",    tag = "</>" },
-	{ id = "Chat",    tag = "C" },
-	{ id = "Visuals", tag = "V" },
-	{ id = "Options", tag = "O" },
-}
-local iconBtns = {}
-for _, m in ipairs(Modules) do
+local modButtons = {}
+for _, name in ipairs({ "Home", "Target", "Move", "Protect", "Cmds", "Chat", "Visuals", "Options" }) do
 	local b = Instance.new("TextButton")
-	b.Size = UDim2.new(0, 24, 0, 24)
-	b.BackgroundColor3 = Config.Card
-	b.BackgroundTransparency = 0.25
-	b.Text = ""
-	b.ZIndex = 4
-	b.Parent = IconRow
-	round(b, 6)
-	iconBtns[m.id] = b
-
-	local img = Instance.new("ImageLabel")
-	img.Size = UDim2.new(0, 14, 0, 14)
-	img.Position = UDim2.new(0.5, -7, 0.5, -7)
-	img.BackgroundTransparency = 1
-	img.Image = ModuleIcons[m.id] or ""
-	img.ImageColor3 = Config.Text
-	img.ZIndex = 5
-	img.Parent = b
-
-	local fallback = Instance.new("TextLabel")
-	fallback.Size = UDim2.new(1, 0, 1, 0)
-	fallback.BackgroundTransparency = 1
-	fallback.Font = Enum.Font.GothamBold
-	fallback.TextSize = 8
-	fallback.TextColor3 = Config.Muted
-	fallback.Text = m.tag
-	fallback.Visible = (not img.IsLoaded)
-	fallback.ZIndex = 6
-	fallback.Parent = b
-
-	img:GetPropertyChangedSignal("IsLoaded"):Connect(function()
-		fallback.Visible = not img.IsLoaded
-	end)
-
+	b.Size = UDim2.new(0, 66, 1, 0)
+	b.BackgroundColor3 = (name == "Home") and Config.Accent or Config.Card
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 9
+	b.TextColor3 = Config.Text
+	b.Text = name
+	b.Parent = ModStrip
+	round(b, 7)
+	modButtons[name] = b
 	b.MouseButton1Click:Connect(function()
-		if State.Open and State.ActiveModule == m.id then
-			setMenuOpen(false)
-		else
-			renderModule(m.id)
-			setMenuOpen(true)
-			for k, btn in pairs(iconBtns) do
-				btn.BackgroundColor3 = (k == m.id) and Config.AccentDark or Config.Card
-			end
+		for k, btn in pairs(modButtons) do
+			btn.BackgroundColor3 = (k == name) and Config.Accent or Config.Card
 		end
+		renderModule(name)
 	end)
 end
 
-BrandBtn.MouseButton1Click:Connect(function()
-	if State.Open then
-		setMenuOpen(false)
-	else
+local function setSidebar(open)
+	State.SidebarOpen = open
+	if open then
 		renderModule(State.ActiveModule)
-		setMenuOpen(true)
+		SidebarMenu.Visible = true
+		tween(SidebarMenu, { Size = UDim2.new(0, 360, 0, 330) }, 0.2)
+	else
+		tween(SidebarMenu, { Size = UDim2.new(0, 360, 0, 0) }, 0.14)
+		task.delay(0.15, function()
+			if not State.SidebarOpen then SidebarMenu.Visible = false end
+		end)
 	end
-end)
-StopPillBtn.MouseButton1Click:Connect(function()
-	clearLoops()
-	NearPill.Visible = false
-end)
+end
+
+BrandBtn.MouseButton1Click:Connect(function() setSidebar(not State.SidebarOpen) end)
+StopBtn.MouseButton1Click:Connect(function() clearLoops() NearPill.Visible = false end)
 NearPill.MouseButton1Click:Connect(function() runAttach(State.NearAction) end)
 
 -- Loops
@@ -683,10 +631,7 @@ RunService.RenderStepped:Connect(function(dt)
 	if acc >= 1 then
 		local ping = 0
 		pcall(function() ping = math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue()) end)
-		ClockLbl.Text = os.date("%I:%M %p")
-		if State.Open then
-			MenuHeader.Text = string.format("DIETCOKE • %s | %d FPS | %dms", State.ActiveModule, frames, ping)
-		end
+		State.FPS, State.Ping = frames, ping
 		frames, acc = 0, 0
 	end
 end)
