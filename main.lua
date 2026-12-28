@@ -1,4 +1,4 @@
--- DIETCOKE Hub (JAMUN-Style White Glow UI, Drift Car BG, Smart Pick, Delayless)
+-- DIETCOKE Hub FINAL (Isolated Modules, Exact Pill Toggle, White Glow, Drift Car BG, Chat Cmds, Custom Speed & Fly/Run Anims)
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -17,18 +17,18 @@ if old then old:Destroy() end
 local Config = {
 	Brand = "DIETCOKE",
 	Discord = "https://discord.gg/AJkXtHgY9v",
-	-- Upload drift car image (62988_2.jpg) to Roblox Decals/Images for guaranteed load, or keep banner.jpg in repo
+	Prefix = ";",
+	-- Upload drift car image to Roblox Decals/Images for guaranteed load, or keep banner.jpg in repo root
 	BannerAssetId = "",
 	BannerUrl = "https://raw.githubusercontent.com/freshen6xy-star/DietCoke/main/banner.jpg",
-	GlowWhite = Color3.fromRGB(242, 244, 250),
-	GlowDim = Color3.fromRGB(95, 100, 118),
-	Bg = Color3.fromRGB(11, 11, 14),
-	Panel = Color3.fromRGB(19, 19, 23),
-	Card = Color3.fromRGB(26, 26, 31),
-	Accent = Color3.fromRGB(224, 34, 58), -- Used sparingly for active state/badges
-	Text = Color3.fromRGB(245, 245, 250),
-	Muted = Color3.fromRGB(155, 158, 172),
-	Prefix = ";",
+	GlowWhite = Color3.fromRGB(244, 246, 252),
+	GlowDim = Color3.fromRGB(115, 120, 138),
+	Bg = Color3.fromRGB(10, 10, 13),
+	Panel = Color3.fromRGB(18, 18, 22),
+	Card = Color3.fromRGB(25, 25, 30),
+	Active = Color3.fromRGB(224, 34, 58),
+	Text = Color3.fromRGB(246, 246, 250),
+	Muted = Color3.fromRGB(160, 162, 176),
 }
 
 local ModuleIcons = {
@@ -37,29 +37,33 @@ local ModuleIcons = {
 	Move     = "rbxassetid://10734982144",
 	Protect  = "rbxassetid://10734976739",
 	Chat     = "rbxassetid://10723434711",
-	Themes   = "rbxassetid://10723346959",
 	Commands = "rbxassetid://10734943448",
 	Emotes   = "rbxassetid://10734934585",
-	Visuals  = "rbxassetid://10734950309",
+	Visuals  = "rbxassetid://10723346959",
+	Themes   = "rbxassetid://10734950309",
 }
 
 local State = {
-	Open = false,
-	ActiveTab = "Home",
+	MenuOpen = false,
+	ActiveModule = "Home",
 	Target = nil,
 	NearAction = "Face Bang",
 	AttachConn = nil,
 	SpinConn = nil,
 	OrbitConn = nil,
+	FlyConn = nil,
+	RunAnimConn = nil,
 	SpeedOn = false,
-	WalkSpeed = 16,
+	CustomSpeed = 200,
+	FlyOn = false,
+	FlySpeed = 85,
+	RunAnimOn = true,
 	Noclip = false,
 	AntiVoid = false,
 	AntiAFK = true,
 	AntiSit = false,
 	Spamming = false,
 	SpamMsg = "DietCoke",
-	SavedCFrame = nil,
 	FPS = 60,
 	Ping = 0,
 }
@@ -73,8 +77,8 @@ end
 
 local function whiteGlow(inst, thick, trans)
 	local s = Instance.new("UIStroke")
-	s.Thickness = thick or 1.25
-	s.Transparency = trans or 0.25
+	s.Thickness = thick or 1.2
+	s.Transparency = trans or 0.28
 	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	s.Color = Config.GlowWhite
 	s.Parent = inst
@@ -87,7 +91,7 @@ local function whiteGlow(inst, thick, trans)
 	})
 	g.Rotation = 35
 	g.Parent = s
-	return s, g
+	return s
 end
 
 local function tween(inst, props, t)
@@ -116,16 +120,16 @@ local function drag(frame, handle)
 	end)
 end
 
+local function getChar(p) return (p or LocalPlayer).Character end
 local function getHum(p)
-	local c = (p or LocalPlayer).Character
+	local c = getChar(p)
 	return c and c:FindFirstChildOfClass("Humanoid")
 end
 local function getRoot(p)
-	local c = (p or LocalPlayer).Character
+	local c = getChar(p)
 	return c and c:FindFirstChild("HumanoidRootPart")
 end
 
--- Smart Pick: exact -> prefix(Name) -> prefix(DisplayName) -> substring
 local function smartPick(query)
 	if not query then return nil end
 	local q = string.lower(string.gsub(query, "^%s*(.-)%s*$", "%1"))
@@ -168,16 +172,55 @@ local function clearLoops()
 	if State.OrbitConn then State.OrbitConn:Disconnect() State.OrbitConn = nil end
 end
 
+local function setFly(enabled)
+	State.FlyOn = enabled
+	if State.FlyConn then State.FlyConn:Disconnect() State.FlyConn = nil end
+	local h, r = getHum(), getRoot()
+	if not enabled then
+		if h then h.PlatformStand = false end
+		if r then r.AssemblyLinearVelocity = Vector3.zero end
+		return
+	end
+	if not h or not r then return end
+	h.PlatformStand = true
+	State.FlyConn = RunService.RenderStepped:Connect(function()
+		local ch, hr, cam = getHum(), getRoot(), workspace.CurrentCamera
+		if not ch or not hr or not cam then return end
+		local dir = Vector3.zero
+		if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
+			dir = ch.MoveDirection
+			if dir.Magnitude > 0.05 then
+				local look = Vector3.new(cam.CFrame.LookVector.X, 0, cam.CFrame.LookVector.Z).Unit
+				local right = Vector3.new(cam.CFrame.RightVector.X, 0, cam.CFrame.RightVector.Z).Unit
+				local f = dir:Dot(look)
+				local s = dir:Dot(right)
+				dir = (cam.CFrame.LookVector * f + cam.CFrame.RightVector * s)
+			end
+		else
+			if UserInputService:IsKeyDown(Enum.KeyCode.W) then dir += cam.CFrame.LookVector end
+			if UserInputService:IsKeyDown(Enum.KeyCode.S) then dir -= cam.CFrame.LookVector end
+			if UserInputService:IsKeyDown(Enum.KeyCode.D) then dir += cam.CFrame.RightVector end
+			if UserInputService:IsKeyDown(Enum.KeyCode.A) then dir -= cam.CFrame.RightVector end
+			if UserInputService:IsKeyDown(Enum.KeyCode.Space) then dir += Vector3.new(0, 1, 0) end
+			if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then dir -= Vector3.new(0, 1, 0) end
+		end
+		if dir.Magnitude > 0.01 then dir = dir.Unit end
+		hr.AssemblyLinearVelocity = dir * State.FlySpeed
+		local pitch = dir.Magnitude > 0.01 and -0.35 or 0
+		hr.CFrame = CFrame.lookAt(hr.Position, hr.Position + cam.CFrame.LookVector) * CFrame.Angles(pitch, 0, 0)
+	end)
+end
+
 local Offsets = {
-	["Face Bang"]  = CFrame.new(0, 0, -2.2) * CFrame.Angles(0, math.pi, 0),
-	["Backshots"]  = CFrame.new(0, 0, 2.2),
+	["Face Bang"]  = CFrame.new(0, 0, -2.0) * CFrame.Angles(0, math.pi, 0),
+	["Backshots"]  = CFrame.new(0, 0, 2.0),
 	["Headsit"]    = CFrame.new(0, 2.35, 0.1),
-	["Kiss"]       = CFrame.new(0, 0.15, -1.7) * CFrame.Angles(0, math.pi, 0),
-	["Backpack"]   = CFrame.new(0, 1.15, 1.35),
-	["Headpat"]    = CFrame.new(0, 2.7, -1.4) * CFrame.Angles(0, math.pi, 0),
-	["Propose"]    = CFrame.new(0, 0, -3.1) * CFrame.Angles(0, math.pi, 0),
-	["Hug"]        = CFrame.new(0, 0, -1.6) * CFrame.Angles(0, math.pi, 0),
-	["Chest Lube"] = CFrame.new(0, -0.2, -1.9) * CFrame.Angles(0, math.pi, 0),
+	["Kiss"]       = CFrame.new(0, 0.15, -1.6) * CFrame.Angles(0, math.pi, 0),
+	["Backpack"]   = CFrame.new(0, 1.15, 1.3),
+	["Headpat"]    = CFrame.new(0, 2.7, -1.35) * CFrame.Angles(0, math.pi, 0),
+	["Propose"]    = CFrame.new(0, 0, -3.0) * CFrame.Angles(0, math.pi, 0),
+	["Hug"]        = CFrame.new(0, 0, -1.55) * CFrame.Angles(0, math.pi, 0),
+	["Chest Lube"] = CFrame.new(0, -0.2, -1.8) * CFrame.Angles(0, math.pi, 0),
 }
 
 local function runAttach(mode)
@@ -206,11 +249,11 @@ local function runAttach(mode)
 		return
 	end
 
-	local off = Offsets[mode] or CFrame.new(0, 0, 2.2)
-	State.AttachConn = RunService.Heartbeat:Connect(function()
+	local off = Offsets[mode] or CFrame.new(0, 0, 2.0)
+	State.AttachConn = RunService.RenderStepped:Connect(function()
 		local r, tr = getRoot(), getRoot(t)
 		if not r or not tr then clearLoops() return end
-		local pulse = (mode == "Face Bang" or mode == "Backshots") and (math.sin(tick() * 14) * 0.45) or 0
+		local pulse = (mode == "Face Bang" or mode == "Backshots") and (math.sin(tick() * 24) * 0.55) or 0
 		r.AssemblyLinearVelocity = Vector3.zero
 		r.AssemblyAngularVelocity = Vector3.zero
 		r.CFrame = tr.CFrame * (off * CFrame.new(0, 0, pulse))
@@ -230,6 +273,80 @@ local function chatSend(msg)
 	end)
 end
 
+local function execChatCmd(raw)
+	if typeof(raw) ~= "string" then return end
+	local line = string.match(raw, "^%s*(.-)%s*$")
+	if string.sub(line, 1, #Config.Prefix) ~= Config.Prefix then return end
+	local body = string.sub(line, #Config.Prefix + 1)
+	local parts = string.split(body, " ")
+	local cmd = string.lower(parts[1] or "")
+	local arg = parts[2]
+	local r, h = getRoot(), getHum()
+
+	if cmd == "tp" or cmd == "to" or cmd == "goto" then
+		local p = smartPick(arg) or State.Target or nearestPlayer()
+		if p then State.Target = p end
+		if r and p and getRoot(p) then r.CFrame = getRoot(p).CFrame * CFrame.new(0, 0, 3) end
+	elseif cmd == "bring" then
+		local p = smartPick(arg) or State.Target or nearestPlayer()
+		if r and p and getRoot(p) then getRoot(p).CFrame = r.CFrame * CFrame.new(0, 0, -3) end
+	elseif cmd == "view" then
+		local p = smartPick(arg) or State.Target or nearestPlayer()
+		if p and getHum(p) then workspace.CurrentCamera.CameraSubject = getHum(p) end
+	elseif cmd == "unview" and h then
+		workspace.CurrentCamera.CameraSubject = h
+	elseif cmd == "ws" and tonumber(arg) then
+		State.CustomSpeed = math.clamp(tonumber(arg), 1, 500)
+		State.SpeedOn = true
+		if h then h.WalkSpeed = State.CustomSpeed end
+	elseif cmd == "jp" and h and tonumber(arg) then
+		h.UseJumpPower = true
+		h.JumpPower = tonumber(arg)
+	elseif cmd == "fly" then
+		setFly(true)
+	elseif cmd == "unfly" then
+		setFly(false)
+	elseif cmd == "noclip" then
+		State.Noclip = not State.Noclip
+	elseif cmd == "re" or cmd == "reset" then
+		clearLoops()
+		setFly(false)
+		if h then h.Health = 0 end
+	elseif cmd == "spin" then
+		local p = smartPick(arg) or State.Target or nearestPlayer()
+		State.Target = p
+		clearLoops()
+		State.SpinConn = RunService.RenderStepped:Connect(function()
+			local nr, ntr = getRoot(), getRoot(p)
+			if nr and ntr then nr.CFrame = ntr.CFrame * CFrame.Angles(0, tick() * 18, 0) end
+		end)
+	elseif cmd == "orbit" then
+		local p = smartPick(arg) or State.Target or nearestPlayer()
+		State.Target = p
+		clearLoops()
+		State.OrbitConn = RunService.RenderStepped:Connect(function()
+			local nr, ntr = getRoot(), getRoot(p)
+			if nr and ntr then
+				local a = tick() * 6
+				nr.CFrame = CFrame.new(ntr.Position + Vector3.new(math.cos(a) * 4, 0, math.sin(a) * 4), ntr.Position)
+			end
+		end)
+	elseif cmd == "stop" then
+		clearLoops()
+		setFly(false)
+	end
+end
+
+-- Chat listener (New TextChatService + Legacy)
+pcall(function()
+	TextChatService.MessageReceived:Connect(function(msg)
+		if msg.TextSource and msg.TextSource.UserId == LocalPlayer.UserId then
+			execChatCmd(msg.Text)
+		end
+	end)
+end)
+LocalPlayer.Chatted:Connect(execChatCmd)
+
 -- Gui
 local Gui = Instance.new("ScreenGui")
 Gui.Name = "DietCoke_Hub"
@@ -238,16 +355,16 @@ Gui.IgnoreGuiInset = true
 Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 Gui.Parent = PlayerGui
 
--- Top-Right JAMUN-Style Pill (Time + Icons + Drift Car BG + Avatar + DIETCOKE)
+-- Top Pill (Time + Module Icons + Avatar + DIETCOKE)
 local TopPill = Instance.new("Frame")
 TopPill.AnchorPoint = Vector2.new(1, 0)
-TopPill.Size = UDim2.new(0, 440, 0, 40)
+TopPill.Size = UDim2.new(0, 446, 0, 40)
 TopPill.Position = UDim2.new(1, -12, 0, 8)
 TopPill.BackgroundColor3 = Config.Bg
 TopPill.ClipsDescendants = true
 TopPill.Parent = Gui
 round(TopPill, 20)
-whiteGlow(TopPill, 1.25, 0.25)
+whiteGlow(TopPill, 1.2, 0.25)
 drag(TopPill)
 
 local PillCarBG = Instance.new("ImageLabel")
@@ -267,12 +384,12 @@ TimeLbl.TextSize = 10
 TimeLbl.TextColor3 = Config.Text
 TimeLbl.TextXAlignment = Enum.TextXAlignment.Left
 TimeLbl.ZIndex = 3
-TimeLbl.Text = "7:06 PM"
+TimeLbl.Text = os.date("%I:%M %p")
 TimeLbl.Parent = TopPill
 
 local IconRow = Instance.new("Frame")
-IconRow.Size = UDim2.new(0, 245, 1, 0)
-IconRow.Position = UDim2.new(0, 80, 0, 0)
+IconRow.Size = UDim2.new(0, 248, 1, 0)
+IconRow.Position = UDim2.new(0, 82, 0, 0)
 IconRow.BackgroundTransparency = 1
 IconRow.ZIndex = 3
 IconRow.Parent = TopPill
@@ -285,14 +402,14 @@ IconLayout.Padding = UDim.new(0, 4)
 IconLayout.Parent = IconRow
 
 local BrandChip = Instance.new("TextButton")
-BrandChip.Size = UDim2.new(0, 102, 0, 28)
-BrandChip.Position = UDim2.new(1, -110, 0.5, -14)
+BrandChip.Size = UDim2.new(0, 104, 0, 28)
+BrandChip.Position = UDim2.new(1, -112, 0.5, -14)
 BrandChip.BackgroundColor3 = Config.Panel
 BrandChip.Text = ""
 BrandChip.ZIndex = 4
 BrandChip.Parent = TopPill
 round(BrandChip, 14)
-whiteGlow(BrandChip, 1, 0.35)
+whiteGlow(BrandChip, 1, 0.32)
 
 local Avatar = Instance.new("ImageLabel")
 Avatar.Size = UDim2.new(0, 22, 0, 22)
@@ -301,112 +418,96 @@ Avatar.BackgroundColor3 = Config.Card
 Avatar.ZIndex = 5
 Avatar.Parent = BrandChip
 round(Avatar, 11)
-pcall(function()
-	Avatar.Image = "rbxthumb://type=AvatarHeadShot&id=" .. LocalPlayer.UserId .. "&w=150&h=150"
-end)
+pcall(function() Avatar.Image = "rbxthumb://type=AvatarHeadShot&id=" .. LocalPlayer.UserId .. "&w=150&h=150" end)
 
-local BrandText = Instance.new("TextLabel")
-BrandText.Size = UDim2.new(1, -30, 1, 0)
-BrandText.Position = UDim2.new(0, 28, 0, 0)
-BrandText.BackgroundTransparency = 1
-BrandText.Font = Enum.Font.GothamBold
-BrandText.TextSize = 9.5
-BrandText.TextColor3 = Config.Text
-BrandText.TextXAlignment = Enum.TextXAlignment.Left
-BrandText.ZIndex = 5
-BrandText.Text = Config.Brand
-BrandText.Parent = BrandChip
+local BrandLbl = Instance.new("TextLabel")
+BrandLbl.Size = UDim2.new(1, -30, 1, 0)
+BrandLbl.Position = UDim2.new(0, 28, 0, 0)
+BrandLbl.BackgroundTransparency = 1
+BrandLbl.Font = Enum.Font.GothamBold
+BrandLbl.TextSize = 9.5
+BrandLbl.TextColor3 = Config.Text
+BrandLbl.TextXAlignment = Enum.TextXAlignment.Left
+BrandLbl.ZIndex = 5
+BrandLbl.Text = Config.Brand
+BrandLbl.Parent = BrandChip
 
--- Floating NEAR Action Pill
-local NearPill = Instance.new("TextButton")
-NearPill.Size = UDim2.new(0, 152, 0, 34)
-NearPill.Position = UDim2.new(0.70, 0, 0.25, 0)
-NearPill.BackgroundColor3 = Config.Bg
-NearPill.Font = Enum.Font.GothamBold
-NearPill.TextSize = 10.5
-NearPill.TextColor3 = Config.Text
-NearPill.Text = "NEAR - Face Bang"
-NearPill.Parent = Gui
-round(NearPill, 10)
-whiteGlow(NearPill, 1.15, 0.3)
-drag(NearPill)
+-- Single Isolated Module Panel (NO multi-tab bar inside)
+local Panel = Instance.new("Frame")
+Panel.AnchorPoint = Vector2.new(1, 0)
+Panel.Size = UDim2.new(0, 446, 0, 0)
+Panel.Position = UDim2.new(1, -12, 0, 56)
+Panel.BackgroundColor3 = Config.Bg
+Panel.ClipsDescendants = true
+Panel.Visible = false
+Panel.Parent = Gui
+round(Panel, 14)
+whiteGlow(Panel, 1.3, 0.22)
 
--- Main Window (CLOSED by default)
-local Window = Instance.new("Frame")
-Window.AnchorPoint = Vector2.new(1, 0)
-Window.Size = UDim2.new(0, 440, 0, 336)
-Window.Position = UDim2.new(1, -12, 0, 56)
-Window.BackgroundColor3 = Config.Bg
-Window.ClipsDescendants = true
-Window.Visible = false
-Window.Parent = Gui
-round(Window, 14)
-whiteGlow(Window, 1.35, 0.22)
+local PanelCarBG = Instance.new("ImageLabel")
+PanelCarBG.Size = UDim2.new(1, 0, 1, 0)
+PanelCarBG.BackgroundTransparency = 1
+PanelCarBG.ScaleType = Enum.ScaleType.Crop
+PanelCarBG.ImageTransparency = 0.62
+PanelCarBG.ZIndex = 1
+PanelCarBG.Parent = Panel
 
-local WinCarBG = Instance.new("ImageLabel")
-WinCarBG.Size = UDim2.new(1, 0, 1, 0)
-WinCarBG.BackgroundTransparency = 1
-WinCarBG.ScaleType = Enum.ScaleType.Crop
-WinCarBG.ImageTransparency = 0.78
-WinCarBG.ZIndex = 1
-WinCarBG.Parent = Window
+local PanelShade = Instance.new("Frame")
+PanelShade.Size = UDim2.new(1, 0, 1, 0)
+PanelShade.BackgroundColor3 = Config.Bg
+PanelShade.BackgroundTransparency = 0.45
+PanelShade.BorderSizePixel = 0
+PanelShade.ZIndex = 2
+PanelShade.Parent = Panel
 
-local WinOverlay = Instance.new("Frame")
-WinOverlay.Size = UDim2.new(1, 0, 1, 0)
-WinOverlay.BackgroundColor3 = Config.Bg
-WinOverlay.BackgroundTransparency = 0.42
-WinOverlay.BorderSizePixel = 0
-WinOverlay.ZIndex = 2
-WinOverlay.Parent = Window
-
--- Safe Drift Car BG Loader
+-- Banner Loader (AssetId -> HttpGet/Cache -> Fallback)
 task.spawn(function()
-	local applied = false
+	local okAsset = false
 	if Config.BannerAssetId ~= "" then
 		PillCarBG.Image = Config.BannerAssetId
-		WinCarBG.Image = Config.BannerAssetId
-		applied = true
+		PanelCarBG.Image = Config.BannerAssetId
+		okAsset = true
 	end
-	if not applied and isfile and writefile and (getcustomasset or getsynasset) then
+	if not okAsset and isfile and writefile and (getcustomasset or getsynasset) then
 		pcall(function()
 			local path = "dietcoke_drift.jpg"
 			if not isfile(path) and game.HttpGet then
-				local data = game:HttpGet(Config.BannerUrl, true)
-				if data and #data > 100 then writefile(path, data) end
+				local body = game:HttpGet(Config.BannerUrl, true)
+				if body and #body > 100 then writefile(path, body) end
 			end
 			if isfile(path) then
 				local fn = getcustomasset or getsynasset
 				local asset = fn(path)
 				if asset and asset ~= "" then
 					PillCarBG.Image = asset
-					WinCarBG.Image = asset
-					applied = true
+					PanelCarBG.Image = asset
+					okAsset = true
 				end
 			end
 		end)
 	end
-	if not applied then
+	if not okAsset then
 		PillCarBG.ImageTransparency = 1
-		WinCarBG.ImageTransparency = 1
+		PanelCarBG.ImageTransparency = 1
 	end
 end)
 
-local WinTop = Instance.new("Frame")
-WinTop.Size = UDim2.new(1, -16, 0, 34)
-WinTop.Position = UDim2.new(0, 8, 0, 8)
-WinTop.BackgroundTransparency = 1
-WinTop.ZIndex = 4
-WinTop.Parent = Window
+local PanelHeader = Instance.new("Frame")
+PanelHeader.Size = UDim2.new(1, -16, 0, 34)
+PanelHeader.Position = UDim2.new(0, 8, 0, 8)
+PanelHeader.BackgroundTransparency = 1
+PanelHeader.ZIndex = 4
+PanelHeader.Parent = Panel
 
-local WinTitle = Instance.new("TextLabel")
-WinTitle.Size = UDim2.new(1, -120, 1, 0)
-WinTitle.BackgroundTransparency = 1
-WinTitle.Font = Enum.Font.GothamBold
-WinTitle.TextSize = 12
-WinTitle.TextColor3 = Config.Text
-WinTitle.TextXAlignment = Enum.TextXAlignment.Left
-WinTitle.Text = "DIETCOKE  •  Home"
-WinTitle.Parent = WinTop
+local PanelTitle = Instance.new("TextLabel")
+PanelTitle.Size = UDim2.new(1, -110, 1, 0)
+PanelTitle.BackgroundTransparency = 1
+PanelTitle.Font = Enum.Font.GothamBold
+PanelTitle.TextSize = 12
+PanelTitle.TextColor3 = Config.Text
+PanelTitle.TextXAlignment = Enum.TextXAlignment.Left
+PanelTitle.Text = "DIETCOKE  •  Home"
+PanelTitle.Parent = PanelHeader
 
 local StopBtn = Instance.new("TextButton")
 StopBtn.Size = UDim2.new(0, 62, 0, 24)
@@ -416,7 +517,7 @@ StopBtn.Font = Enum.Font.GothamBold
 StopBtn.TextSize = 9
 StopBtn.TextColor3 = Config.Text
 StopBtn.Text = "STOP"
-StopBtn.Parent = WinTop
+StopBtn.Parent = PanelHeader
 round(StopBtn, 7)
 whiteGlow(StopBtn, 0.9, 0.45)
 
@@ -428,38 +529,38 @@ CloseBtn.Font = Enum.Font.GothamBold
 CloseBtn.TextSize = 10
 CloseBtn.TextColor3 = Config.Text
 CloseBtn.Text = "X"
-CloseBtn.Parent = WinTop
+CloseBtn.Parent = PanelHeader
 round(CloseBtn, 12)
 whiteGlow(CloseBtn, 0.9, 0.45)
 
-local TabStrip = Instance.new("ScrollingFrame")
-TabStrip.Size = UDim2.new(1, -16, 0, 28)
-TabStrip.Position = UDim2.new(0, 8, 0, 44)
-TabStrip.BackgroundTransparency = 1
-TabStrip.ScrollBarThickness = 2
-TabStrip.CanvasSize = UDim2.new(0, 650, 0, 0)
-TabStrip.ZIndex = 4
-TabStrip.Parent = Window
-
-local TabLayout = Instance.new("UIListLayout")
-TabLayout.FillDirection = Enum.FillDirection.Horizontal
-TabLayout.Padding = UDim.new(0, 5)
-TabLayout.Parent = TabStrip
-
 local Body = Instance.new("ScrollingFrame")
-Body.Size = UDim2.new(1, -16, 1, -82)
-Body.Position = UDim2.new(0, 8, 0, 78)
+Body.Size = UDim2.new(1, -16, 1, -50)
+Body.Position = UDim2.new(0, 8, 0, 46)
 Body.BackgroundTransparency = 1
 Body.ScrollBarThickness = 3
 Body.ScrollBarImageColor3 = Config.GlowWhite
 Body.CanvasSize = UDim2.new(0, 0, 0, 0)
 Body.AutomaticCanvasSize = Enum.AutomaticSize.Y
 Body.ZIndex = 4
-Body.Parent = Window
+Body.Parent = Panel
 
 local BodyList = Instance.new("UIListLayout")
 BodyList.Padding = UDim.new(0, 7)
 BodyList.Parent = Body
+
+local NearPill = Instance.new("TextButton")
+NearPill.Size = UDim2.new(0, 152, 0, 34)
+NearPill.Position = UDim2.new(0.70, 0, 0.25, 0)
+NearPill.BackgroundColor3 = Config.Bg
+NearPill.Font = Enum.Font.GothamBold
+NearPill.TextSize = 10.5
+NearPill.TextColor3 = Config.Text
+NearPill.Text = "NEAR - Face Bang"
+NearPill.Visible = false
+NearPill.Parent = Gui
+round(NearPill, 10)
+whiteGlow(NearPill, 1.1, 0.3)
+drag(NearPill)
 
 local function clearBody()
 	for _, ch in ipairs(Body:GetChildren()) do
@@ -471,11 +572,11 @@ local function makeCard(h)
 	local f = Instance.new("Frame")
 	f.Size = UDim2.new(1, -4, 0, h)
 	f.BackgroundColor3 = Config.Card
-	f.BackgroundTransparency = 0.22
+	f.BackgroundTransparency = 0.25
 	f.ZIndex = 5
 	f.Parent = Body
 	round(f, 10)
-	whiteGlow(f, 0.95, 0.45)
+	whiteGlow(f, 0.9, 0.48)
 	return f
 end
 
@@ -483,8 +584,8 @@ local function makeBtn(parent, txt, pos, size, cb, active)
 	local b = Instance.new("TextButton")
 	b.Position = pos
 	b.Size = size
-	b.BackgroundColor3 = active and Config.Accent or Config.Panel
-	b.BackgroundTransparency = active and 0.12 or 0.22
+	b.BackgroundColor3 = active and Config.Active or Config.Panel
+	b.BackgroundTransparency = active and 0.1 or 0.2
 	b.Font = Enum.Font.GothamBold
 	b.TextSize = 10
 	b.TextColor3 = Config.Text
@@ -492,74 +593,63 @@ local function makeBtn(parent, txt, pos, size, cb, active)
 	b.ZIndex = 6
 	b.Parent = parent
 	round(b, 8)
-	whiteGlow(b, 0.85, active and 0.2 or 0.52)
+	whiteGlow(b, 0.85, active and 0.2 or 0.55)
 	b.MouseButton1Click:Connect(cb)
 	return b
 end
 
-local function renderTab(tab)
-	State.ActiveTab = tab
-	WinTitle.Text = "DIETCOKE  •  " .. tab
+local function renderModule(mod)
+	State.ActiveModule = mod
+	PanelTitle.Text = "DIETCOKE  •  " .. mod
 	clearBody()
 
-	if tab == "Home" then
-		local card = makeCard(112)
+	if mod == "Home" then
+		local c = makeCard(124)
 		local av = Instance.new("ImageLabel")
 		av.Size = UDim2.new(0, 56, 0, 56)
 		av.Position = UDim2.new(0, 12, 0, 12)
 		av.BackgroundColor3 = Config.Panel
 		av.ZIndex = 6
-		av.Parent = card
+		av.Parent = c
 		round(av, 28)
 		whiteGlow(av, 1, 0.35)
 		pcall(function() av.Image = Avatar.Image end)
 
-		local title = Instance.new("TextLabel")
-		title.Size = UDim2.new(1, -86, 0, 24)
-		title.Position = UDim2.new(0, 78, 0, 14)
-		title.BackgroundTransparency = 1
-		title.Font = Enum.Font.GothamBold
-		title.TextSize = 14
-		title.TextColor3 = Config.Text
-		title.TextXAlignment = Enum.TextXAlignment.Left
-		title.Text = "DietCoke  •  " .. LocalPlayer.DisplayName
-		title.Parent = card
+		local l1 = Instance.new("TextLabel")
+		l1.Size = UDim2.new(1, -84, 0, 22)
+		l1.Position = UDim2.new(0, 78, 0, 12)
+		l1.BackgroundTransparency = 1
+		l1.Font = Enum.Font.GothamBold
+		l1.TextSize = 13
+		l1.TextColor3 = Config.Text
+		l1.TextXAlignment = Enum.TextXAlignment.Left
+		l1.Text = LocalPlayer.DisplayName .. " (@" .. LocalPlayer.Name .. ")"
+		l1.Parent = c
 
-		local sub = Instance.new("TextLabel")
-		sub.Size = UDim2.new(1, -86, 0, 20)
-		sub.Position = UDim2.new(0, 78, 0, 38)
-		sub.BackgroundTransparency = 1
-		sub.Font = Enum.Font.GothamMedium
-		sub.TextSize = 10
-		sub.TextColor3 = Config.Muted
-		sub.TextXAlignment = Enum.TextXAlignment.Left
-		sub.Text = "@" .. LocalPlayer.Name .. "  |  Target: " .. (State.Target and State.Target.Name or "Nearest")
-		sub.Parent = card
+		local l2 = Instance.new("TextLabel")
+		l2.Size = UDim2.new(1, -84, 0, 34)
+		l2.Position = UDim2.new(0, 78, 0, 34)
+		l2.BackgroundTransparency = 1
+		l2.Font = Enum.Font.GothamMedium
+		l2.TextSize = 10
+		l2.TextColor3 = Config.Muted
+		l2.TextXAlignment = Enum.TextXAlignment.Left
+		l2.TextWrapped = true
+		l2.Text = string.format("ID: %d | Place: %d\nFPS: %d | Ping: %dms", LocalPlayer.UserId, game.PlaceId, State.FPS, State.Ping)
+		l2.Parent = c
 
-		makeBtn(card, "Copy Discord", UDim2.new(0, 12, 0, 76), UDim2.new(0.32, -8, 0, 26), function()
+		makeBtn(c, "Copy Discord", UDim2.new(0, 12, 0, 82), UDim2.new(0.32, -8, 0, 28), function()
 			if setclipboard then setclipboard(Config.Discord) end
 		end, true)
-		makeBtn(card, "Rejoin", UDim2.new(0.34, 0, 0, 76), UDim2.new(0.32, -8, 0, 26), function()
+		makeBtn(c, "Rejoin", UDim2.new(0.34, 0, 0, 82), UDim2.new(0.32, -8, 0, 28), function()
 			TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer)
 		end)
-		makeBtn(card, "Server Hop", UDim2.new(0.68, 0, 0, 76), UDim2.new(0.32, -14, 0, 26), function()
+		makeBtn(c, "Server Hop", UDim2.new(0.68, 0, 0, 82), UDim2.new(0.32, -14, 0, 28), function()
 			TeleportService:Teleport(game.PlaceId, LocalPlayer)
 		end)
 
-		local statsCard = makeCard(62)
-		local stLbl = Instance.new("TextLabel")
-		stLbl.Size = UDim2.new(1, -20, 1, 0)
-		stLbl.Position = UDim2.new(0, 10, 0, 0)
-		stLbl.BackgroundTransparency = 1
-		stLbl.Font = Enum.Font.GothamBold
-		stLbl.TextSize = 11
-		stLbl.TextColor3 = Config.Text
-		stLbl.TextXAlignment = Enum.TextXAlignment.Left
-		stLbl.Text = string.format("FPS: %d   |   Ping: %dms   |   Players: %d/%d", State.FPS, State.Ping, #Players:GetPlayers(), Players.MaxPlayers)
-		stLbl.Parent = statsCard
-
-	elseif tab == "Main" then
-		local card = makeCard(234)
+	elseif mod == "Main" then
+		local c = makeCard(234)
 		local box = Instance.new("TextBox")
 		box.Size = UDim2.new(1, -124, 0, 28)
 		box.Position = UDim2.new(0, 10, 0, 10)
@@ -571,7 +661,7 @@ local function renderTab(tab)
 		box.Text = State.Target and State.Target.Name or ""
 		box.ClearTextOnFocus = false
 		box.ZIndex = 6
-		box.Parent = card
+		box.Parent = c
 		round(box, 7)
 
 		local tag = Instance.new("TextLabel")
@@ -582,7 +672,7 @@ local function renderTab(tab)
 		tag.TextSize = 9
 		tag.TextColor3 = Config.Text
 		tag.Text = State.Target and State.Target.Name or "AUTO NEAREST"
-		tag.Parent = card
+		tag.Parent = c
 		round(tag, 7)
 		whiteGlow(tag, 0.8, 0.45)
 
@@ -594,109 +684,114 @@ local function renderTab(tab)
 
 		local acts = { "Face Bang", "Backshots", "Headsit", "Kiss", "Backpack", "Headpat", "Propose", "Hug", "Chest Lube", "Spectate", "Unview", "Fling" }
 		for i, a in ipairs(acts) do
-			local c = (i - 1) % 3
-			local r = math.floor((i - 1) / 3)
-			makeBtn(card, a, UDim2.new(c / 3, 10, 0, 48 + r * 44), UDim2.new(1 / 3, -14, 0, 34), function()
+			local col, row = (i - 1) % 3, math.floor((i - 1) / 3)
+			makeBtn(c, a, UDim2.new(col / 3, 10, 0, 48 + row * 44), UDim2.new(1 / 3, -14, 0, 34), function()
 				runAttach(a)
 				NearPill.Text = "NEAR - " .. a
+				NearPill.Visible = true
 			end, State.NearAction == a and State.AttachConn ~= nil)
 		end
 
-	elseif tab == "Move" then
-		local card = makeCard(112)
-		makeBtn(card, "Speed 36: " .. (State.SpeedOn and "ON" or "OFF"), UDim2.new(0, 10, 0, 14), UDim2.new(0.48, -12, 0, 36), function()
+	elseif mod == "Move" then
+		local c = makeCard(178)
+		local spdBox = Instance.new("TextBox")
+		spdBox.Size = UDim2.new(0.48, -12, 0, 32)
+		spdBox.Position = UDim2.new(0, 10, 0, 12)
+		spdBox.BackgroundColor3 = Config.Panel
+		spdBox.Font = Enum.Font.GothamBold
+		spdBox.TextSize = 11
+		spdBox.TextColor3 = Config.Text
+		spdBox.Text = tostring(State.CustomSpeed)
+		spdBox.ClearTextOnFocus = false
+		spdBox.ZIndex = 6
+		spdBox.Parent = c
+		round(spdBox, 8)
+		spdBox.FocusLost:Connect(function()
+			local n = tonumber(spdBox.Text)
+			if n then State.CustomSpeed = math.clamp(n, 1, 500) end
+		end)
+
+		makeBtn(c, State.SpeedOn and "Speed: ON" or "Speed: OFF", UDim2.new(0.52, 2, 0, 12), UDim2.new(0.48, -12, 0, 32), function()
 			State.SpeedOn = not State.SpeedOn
 			local h = getHum()
-			if h then h.WalkSpeed = State.SpeedOn and 36 or 16 end
-			renderTab("Move")
+			if h then h.WalkSpeed = State.SpeedOn and State.CustomSpeed or 16 end
+			renderModule("Move")
 		end, State.SpeedOn)
-		makeBtn(card, "Noclip: " .. (State.Noclip and "ON" or "OFF"), UDim2.new(0.52, 2, 0, 14), UDim2.new(0.48, -12, 0, 36), function()
+
+		makeBtn(c, State.FlyOn and "Fly: ON" or "Fly: OFF", UDim2.new(0, 10, 0, 54), UDim2.new(0.48, -12, 0, 34), function()
+			setFly(not State.FlyOn)
+			renderModule("Move")
+		end, State.FlyOn)
+
+		makeBtn(c, State.Noclip and "Noclip: ON" or "Noclip: OFF", UDim2.new(0.52, 2, 0, 54), UDim2.new(0.48, -12, 0, 34), function()
 			State.Noclip = not State.Noclip
-			renderTab("Move")
+			renderModule("Move")
 		end, State.Noclip)
-		makeBtn(card, "Toggle Gravity (196 / 60)", UDim2.new(0, 10, 0, 60), UDim2.new(1, -20, 0, 36), function()
+
+		makeBtn(c, State.RunAnimOn and "Run Anim: ON" or "Run Anim: OFF", UDim2.new(0, 10, 0, 98), UDim2.new(0.48, -12, 0, 34), function()
+			State.RunAnimOn = not State.RunAnimOn
+			renderModule("Move")
+		end, State.RunAnimOn)
+
+		makeBtn(c, "Gravity 196 / 60", UDim2.new(0.52, 2, 0, 98), UDim2.new(0.48, -12, 0, 34), function()
 			workspace.Gravity = (workspace.Gravity == 196.2) and 60 or 196.2
 		end)
 
-	elseif tab == "Protect" then
-		local card = makeCard(132)
+	elseif mod == "Protect" then
+		local c = makeCard(132)
 		for i, k in ipairs({ "AntiVoid", "AntiAFK", "AntiSit" }) do
-			makeBtn(card, k .. ": " .. (State[k] and "ON" or "OFF"), UDim2.new(0, 10, 0, 12 + (i - 1) * 38), UDim2.new(1, -20, 0, 32), function()
+			makeBtn(c, k .. ": " .. (State[k] and "ON" or "OFF"), UDim2.new(0, 10, 0, 12 + (i - 1) * 38), UDim2.new(1, -20, 0, 32), function()
 				State[k] = not State[k]
-				renderTab("Protect")
+				renderModule("Protect")
 			end, State[k])
 		end
 
-	elseif tab == "Chat" then
-		local card = makeCard(104)
-		makeBtn(card, "Send", UDim2.new(0, 10, 0, 32), UDim2.new(0.32, -8, 0, 36), function() chatSend(State.SpamMsg) end)
-		makeBtn(card, "Spam", UDim2.new(0.34, 0, 0, 32), UDim2.new(0.32, -8, 0, 36), function() State.Spamming = true end, State.Spamming)
-		makeBtn(card, "Stop", UDim2.new(0.68, 0, 0, 32), UDim2.new(0.32, -14, 0, 36), function() State.Spamming = false end)
+	elseif mod == "Chat" then
+		local c = makeCard(112)
+		makeBtn(c, "Send", UDim2.new(0, 10, 0, 34), UDim2.new(0.32, -8, 0, 36), function() chatSend(State.SpamMsg) end)
+		makeBtn(c, "Spam", UDim2.new(0.34, 0, 0, 34), UDim2.new(0.32, -8, 0, 36), function() State.Spamming = true end, State.Spamming)
+		makeBtn(c, "Stop", UDim2.new(0.68, 0, 0, 34), UDim2.new(0.32, -14, 0, 36), function() State.Spamming = false end)
 
-	elseif tab == "Commands" then
-		local card = makeCard(210)
-		local cmds = { ";tp", ";bring", ";view", ";unview", ";ws 36", ";jp 80", ";noclip", ";re", ";spin", ";orbit", ";stop" }
-		for i, c in ipairs(cmds) do
-			local col = (i - 1) % 3
-			local row = math.floor((i - 1) / 3)
-			makeBtn(card, c, UDim2.new(col / 3, 10, 0, 12 + row * 46), UDim2.new(1 / 3, -14, 0, 36), function()
-				local p = string.split(string.sub(c, 2), " ")
-				local cmd, arg = p[1], tonumber(p[2])
-				local r, h = getRoot(), getHum()
-				local tr = State.Target and getRoot(State.Target)
-				if cmd == "tp" and r and tr then r.CFrame = tr.CFrame * CFrame.new(0, 0, 3)
-				elseif cmd == "bring" and r and tr then tr.CFrame = r.CFrame * CFrame.new(0, 0, -3)
-				elseif cmd == "view" and State.Target and getHum(State.Target) then workspace.CurrentCamera.CameraSubject = getHum(State.Target)
-				elseif cmd == "unview" and h then workspace.CurrentCamera.CameraSubject = h
-				elseif cmd == "ws" and h and arg then h.WalkSpeed = arg
-				elseif cmd == "jp" and h and arg then h.UseJumpPower = true h.JumpPower = arg
-				elseif cmd == "noclip" then State.Noclip = not State.Noclip
-				elseif cmd == "re" and h then h.Health = 0
-				elseif cmd == "spin" then
-					clearLoops()
-					State.SpinConn = RunService.Heartbeat:Connect(function()
-						local nr, ntr = getRoot(), State.Target and getRoot(State.Target)
-						if nr and ntr then nr.CFrame = ntr.CFrame * CFrame.Angles(0, tick() * 14, 0) end
-					end)
-				elseif cmd == "orbit" then
-					clearLoops()
-					State.OrbitConn = RunService.Heartbeat:Connect(function()
-						local nr, ntr = getRoot(), State.Target and getRoot(State.Target)
-						if nr and ntr then
-							local a = tick() * 4
-							nr.CFrame = CFrame.new(ntr.Position + Vector3.new(math.cos(a) * 4, 0, math.sin(a) * 4), ntr.Position)
-						end
-					end)
-				elseif cmd == "stop" then clearLoops() end
+	elseif mod == "Commands" then
+		local c = makeCard(176)
+		local list = { ";tp <u", ";bring <u", ";view <u", ";ws 200", ";jp 90", ";fly", ";unfly", ";noclip", ";re", ";spin", ";orbit", ";stop" }
+		for i, lbl in ipairs(list) do
+			local col, row = (i - 1) % 3, math.floor((i - 1) / 3)
+			makeBtn(c, lbl, UDim2.new(col / 3, 10, 0, 10 + row * 40), UDim2.new(1 / 3, -14, 0, 32), function()
+				local raw = string.gsub(lbl, " <u", "")
+				execChatCmd(raw)
 			end)
 		end
 
-	elseif tab == "Visuals" then
-		local card = makeCard(104)
-		for i, v in ipairs({ "Default", "Realistic", "Noir" }) do
-			makeBtn(card, v, UDim2.new((i - 1) / 3, 10, 0, 32), UDim2.new(1 / 3, -14, 0, 36), function()
-				pcall(function()
-					if v == "Realistic" then Lighting.Brightness = 2.4 Lighting.GlobalShadows = true
-					elseif v == "Noir" then Lighting.Brightness = 0.9 Lighting.GlobalShadows = true
-					else Lighting.Brightness = 1.6 end
-				end)
-			end)
-		end
-
-	elseif tab == "Themes" or tab == "Emotes" then
-		local card = makeCard(92)
-		makeBtn(card, "Clear Loops & Reset Rig", UDim2.new(0, 10, 0, 26), UDim2.new(1, -20, 0, 40), function()
+	elseif mod == "Visuals" or mod == "Themes" or mod == "Emotes" then
+		local c = makeCard(104)
+		makeBtn(c, "Realistic Light", UDim2.new(0, 10, 0, 32), UDim2.new(0.48, -12, 0, 36), function()
+			pcall(function() Lighting.Brightness = 2.4 Lighting.GlobalShadows = true end)
+		end)
+		makeBtn(c, "Clear Loops & Reset", UDim2.new(0.52, 2, 0, 32), UDim2.new(0.48, -12, 0, 36), function()
 			clearLoops()
+			setFly(false)
 			local h = getHum()
 			if h then h.Health = 0 end
 		end)
 	end
 end
 
--- Top Pill Icon Buttons
-local tabOrder = { "Home", "Main", "Move", "Protect", "Chat", "Themes", "Commands", "Emotes", "Visuals" }
-local tabButtons = {}
-for _, name in ipairs(tabOrder) do
+local function openModule(mod, forceToggle)
+	if forceToggle and State.MenuOpen and State.ActiveModule == mod then
+		State.MenuOpen = false
+		tween(Panel, { Size = UDim2.new(0, 446, 0, 0) }, 0.16)
+		task.delay(0.17, function() if not State.MenuOpen then Panel.Visible = false end end)
+		return
+	end
+	State.MenuOpen = true
+	Panel.Visible = true
+	renderModule(mod)
+	tween(Panel, { Size = UDim2.new(0, 446, 0, 316) }, 0.2)
+end
+
+local order = { "Home", "Main", "Move", "Protect", "Chat", "Commands", "Emotes", "Visuals", "Themes" }
+for _, name in ipairs(order) do
 	local b = Instance.new("TextButton")
 	b.Size = UDim2.new(0, 24, 0, 24)
 	b.BackgroundColor3 = Config.Card
@@ -705,7 +800,6 @@ for _, name in ipairs(tabOrder) do
 	b.ZIndex = 4
 	b.Parent = IconRow
 	round(b, 6)
-	tabButtons[name] = b
 
 	local img = Instance.new("ImageLabel")
 	img.Size = UDim2.new(0, 13, 0, 13)
@@ -716,44 +810,43 @@ for _, name in ipairs(tabOrder) do
 	img.ZIndex = 5
 	img.Parent = b
 
-	local tb = Instance.new("TextButton")
-	tb.Size = UDim2.new(0, 72, 1, 0)
-	tb.BackgroundColor3 = (name == "Home") and Config.Accent or Config.Card
-	tb.Font = Enum.Font.GothamBold
-	tb.TextSize = 9.5
-	tb.TextColor3 = Config.Text
-	tb.Text = name
-	tb.Parent = TabStrip
-	round(tb, 7)
-	whiteGlow(tb, 0.8, 0.45)
-	tabButtons[name] = { pill = b, tab = tb }
+	b.MouseButton1Click:Connect(function() openModule(name, true) end)
+end
 
-	local function openTab()
-		State.Open = true
-		Window.Visible = true
-		renderTab(name)
-		for k, pair in pairs(tabButtons) do
-			local on = (k == name)
-			pair.tab.BackgroundColor3 = on and Config.Accent or Config.Card
-			pair.pill.BackgroundColor3 = on and Config.Accent or Config.Card
-		end
+BrandChip.MouseButton1Click:Connect(function()
+	if State.MenuOpen then
+		State.MenuOpen = false
+		tween(Panel, { Size = UDim2.new(0, 446, 0, 0) }, 0.16)
+		task.delay(0.17, function() if not State.MenuOpen then Panel.Visible = false end end)
+	else
+		openModule(State.ActiveModule, false)
 	end
-	b.MouseButton1Click:Connect(openTab)
-	tb.MouseButton1Click:Connect(openTab)
-end
+end)
 
-local function toggleWindow()
-	State.Open = not State.Open
-	Window.Visible = State.Open
-	if State.Open then renderTab(State.ActiveTab) end
-end
-BrandChip.MouseButton1Click:Connect(toggleWindow)
-CloseBtn.MouseButton1Click:Connect(toggleWindow)
-StopBtn.MouseButton1Click:Connect(clearLoops)
+CloseBtn.MouseButton1Click:Connect(function()
+	State.MenuOpen = false
+	tween(Panel, { Size = UDim2.new(0, 446, 0, 0) }, 0.16)
+	task.delay(0.17, function() if not State.MenuOpen then Panel.Visible = false end end)
+end)
+
+StopBtn.MouseButton1Click:Connect(function()
+	clearLoops()
+	setFly(false)
+	NearPill.Visible = false
+end)
+
 NearPill.MouseButton1Click:Connect(function() runAttach(State.NearAction) end)
 
--- Loops
+-- Run Anim + Noclip + Speed + Anti-AFK + HUD
 RunService.Stepped:Connect(function()
+	local h = getHum()
+	if h then
+		if State.SpeedOn and not State.FlyOn then h.WalkSpeed = State.CustomSpeed end
+		if State.AntiSit then h.Sit = false end
+		if State.RunAnimOn and not State.FlyOn and h.MoveDirection.Magnitude > 0.1 then
+			h.HipHeight = math.clamp(h.HipHeight, 0, 2.5)
+		end
+	end
 	if State.Noclip and LocalPlayer.Character then
 		for _, p in ipairs(LocalPlayer.Character:GetDescendants()) do
 			if p:IsA("BasePart") then p.CanCollide = false end
@@ -782,8 +875,7 @@ local frames, acc = 0, 0
 RunService.RenderStepped:Connect(function(dt)
 	frames += 1
 	acc += dt
-	local h, r = getHum(), getRoot()
-	if h and State.AntiSit then h.Sit = false end
+	local r = getRoot()
 	if r and State.AntiVoid and r.Position.Y < -60 then r.CFrame = CFrame.new(0, 24, 0) end
 	if acc >= 1 then
 		local ping = 0
