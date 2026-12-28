@@ -1,4 +1,4 @@
--- DIETCOKE Hub Entrypoint (Jamun UI Extract Rebrand + Modular Loader)
+-- DIET COKE Hub Entrypoint (Full UI source + modular loader)
 local BASE = "https://raw.githubusercontent.com/freshen6xy-star/DietCoke/main/"
 
 local function fetchModule(rel)
