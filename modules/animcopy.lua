@@ -1,4 +1,4 @@
--- Clean bridge to Standalone Zero-Delay Animation Copy (_G.AnimCopySys)
+-- Bridge to Standalone Zero-Delay Animation Copy (_G.AnimCopySys)
 local AnimCopy = {}
 
 function AnimCopy.getSys()
@@ -7,7 +7,7 @@ end
 
 function AnimCopy.start(targetPlr, mode, dist)
 	local sys = _G.AnimCopySys
-	if not sys then return false, "AnimCopy engine not loaded" end
+	if not sys then return false, "AnimCopy not loaded" end
 	if mode then sys.sideMode = mode end
 	if dist then sys.sideDistance = dist end
 	return sys:Start(targetPlr)

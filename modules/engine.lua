@@ -91,6 +91,26 @@ function Engine.startWeld(State, presetKey, targetArg)
 	State.TargetId = target.UserId
 	State.WeldPreset = presetKey or "facebang"
 
+	if presetKey == "spectate" then
+		local th = Engine.getHum(target)
+		if th then workspace.CurrentCamera.CameraSubject = th end
+		return true
+	end
+	if presetKey == "unview" then
+		local h = Engine.getHum()
+		if h then workspace.CurrentCamera.CameraSubject = h end
+		return true
+	end
+	if presetKey == "fling" then
+		Engine.stopWeld(State)
+		local r, tr = Engine.getRoot(), Engine.getRoot(target)
+		if r and tr then
+			r.CFrame = tr.CFrame
+			r.AssemblyAngularVelocity = Vector3.new(0, 9999, 0)
+		end
+		return true
+	end
+
 	Engine.stopWeld(State)
 	State.WeldActive = true
 	local base = WeldOffsets[State.WeldPreset] or WeldOffsets.facebang
@@ -192,10 +212,11 @@ function Engine.execChatCommand(Config, State, raw)
 	local arg = parts[2]
 	local r, h = Engine.getRoot(), Engine.getHum()
 
-	if cmd == "tp" or cmd == "to" then
+	if cmd == "tp" or cmd == "to" or cmd == "goto" then
 		local p = Engine.smartPick(arg) or State.Target or Engine.nearest()
 		if p and r and Engine.getRoot(p) then
 			State.Target = p
+			State.TargetName = p.Name
 			r.CFrame = Engine.getRoot(p).CFrame * CFrame.new(0, 0, 3)
 		end
 	elseif cmd == "bring" then
@@ -219,6 +240,31 @@ function Engine.execChatCommand(Config, State, raw)
 		Engine.setFly(State, false)
 	elseif cmd == "noclip" then
 		State.Noclip = not State.Noclip
+	elseif cmd == "spin" then
+		local p = Engine.smartPick(arg) or State.Target or Engine.nearest()
+		if p then
+			Engine.stopWeld(State)
+			State.Target = p
+			State.TargetName = p.Name
+			State.SpinConn = RunService.RenderStepped:Connect(function()
+				local nr, ntr = Engine.getRoot(), Engine.getRoot(p)
+				if nr and ntr then nr.CFrame = ntr.CFrame * CFrame.Angles(0, tick() * 18, 0) end
+			end)
+		end
+	elseif cmd == "orbit" then
+		local p = Engine.smartPick(arg) or State.Target or Engine.nearest()
+		if p then
+			Engine.stopWeld(State)
+			State.Target = p
+			State.TargetName = p.Name
+			State.OrbitConn = RunService.RenderStepped:Connect(function()
+				local nr, ntr = Engine.getRoot(), Engine.getRoot(p)
+				if nr and ntr then
+					local a = tick() * 6
+					nr.CFrame = CFrame.new(ntr.Position + Vector3.new(math.cos(a) * 4, 0, math.sin(a) * 4), ntr.Position)
+				end
+			end)
+		end
 	elseif cmd == "re" or cmd == "reset" then
 		Engine.stopWeld(State)
 		Engine.setFly(State, false)

@@ -16,6 +16,7 @@ return {
 	WeldConn = nil,
 	SpinConn = nil,
 	OrbitConn = nil,
+	FlyConn = nil,
 	WeldOffsetY = {
 		facebang = 0, backshots = 0, headsit = 0, kiss = 0,
 		backpack = 0, headpat = 0, propose = 0, lawl = 0,
