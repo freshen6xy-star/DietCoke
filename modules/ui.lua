@@ -31,13 +31,13 @@ local function tween(inst, props, t)
 	if ok and tw then tw:Play() end
 end
 
-local function applyBanner(Config, targets)
+local function applyBanner(Config, State, targets)
 	task.spawn(function()
 		local ok = false
 		if Config.BannerAssetId and Config.BannerAssetId ~= "" then
 			for _, img in ipairs(targets) do
 				img.Image = Config.BannerAssetId
-				img.ImageTransparency = 0.48
+				img.ImageTransparency = State.BannerOpacity or 0.48
 			end
 			ok = true
 		end
@@ -53,7 +53,7 @@ local function applyBanner(Config, targets)
 					if asset and asset ~= "" then
 						for _, img in ipairs(targets) do
 							img.Image = asset
-							img.ImageTransparency = 0.48
+							img.ImageTransparency = State.BannerOpacity or 0.48
 						end
 						ok = true
 					end
@@ -67,17 +67,17 @@ local function applyBanner(Config, targets)
 end
 
 function UI.build(ctx)
-	local Config, State, Engine, Col = ctx.Config, ctx.State, ctx.Engine, ctx.Config.Colors
+	local Config, State, Engine, AnimCopy, Col = ctx.Config, ctx.State, ctx.Engine, ctx.AnimCopy, ctx.Config.Colors
 	local PG = LP:WaitForChild("PlayerGui", 10)
 	if not PG then return end
 
 	pcall(function()
-		local old = PG:FindFirstChild("DietCokeUI")
+		local old = PG:FindFirstChild("DietCokeJamunUI")
 		if old then old:Destroy() end
 	end)
 
 	local ScreenGui = Instance.new("ScreenGui")
-	ScreenGui.Name = "DietCokeUI"
+	ScreenGui.Name = "DietCokeJamunUI"
 	ScreenGui.ResetOnSpawn = false
 	ScreenGui.IgnoreGuiInset = true
 	ScreenGui.DisplayOrder = 100
@@ -165,7 +165,7 @@ function UI.build(ctx)
 	local StopBtn = Instance.new("TextButton")
 	StopBtn.Size = UDim2.fromOffset(62, 24)
 	StopBtn.Position = UDim2.new(1, -124, 0.5, -12)
-	StopBtn.BackgroundColor3 = Col.Accent
+	StopBtn.BackgroundColor3 = State.AccentOverride or Col.Accent
 	StopBtn.Font = Enum.Font.GothamBold
 	StopBtn.TextSize = 10
 	StopBtn.TextColor3 = Col.Text
@@ -189,7 +189,7 @@ function UI.build(ctx)
 	local CloseBtn = Instance.new("TextButton")
 	CloseBtn.Size = UDim2.fromOffset(24, 24)
 	CloseBtn.Position = UDim2.new(1, -28, 0.5, -12)
-	CloseBtn.BackgroundColor3 = Col.Accent
+	CloseBtn.BackgroundColor3 = State.AccentOverride or Col.Accent
 	CloseBtn.Font = Enum.Font.GothamBold
 	CloseBtn.TextSize = 14
 	CloseBtn.TextColor3 = Col.Text
@@ -213,7 +213,7 @@ function UI.build(ctx)
 	ContentLayout.Padding = UDim.new(0, 8)
 	ContentLayout.Parent = Content
 
-	-- TopCapsule (Diet Coke Island)
+	-- TopCapsule (Jamun Island)
 	local TopCapsule = Instance.new("Frame")
 	TopCapsule.Name = "TopCapsule"
 	TopCapsule.AnchorPoint = Vector2.new(1, 0)
@@ -240,7 +240,7 @@ function UI.build(ctx)
 	TopBg.Parent = TopCapsule
 	corner(TopBg, 17)
 
-	applyBanner(Config, { PanelBg, TopBg })
+	applyBanner(Config, State, { PanelBg, TopBg })
 
 	local Inner = Instance.new("Frame")
 	Inner.Size = UDim2.fromScale(1, 1)
@@ -292,7 +292,7 @@ function UI.build(ctx)
 		{ "character", "C" },
 		{ "chat", "✦" },
 		{ "commands", "</>" },
-		{ "visual", "👁" },
+		{ "themes", "👁" },
 	}
 	local tabBtns = {}
 	for i, def in ipairs(tabDefs) do
@@ -376,7 +376,7 @@ function UI.build(ctx)
 		local b = Instance.new("TextButton")
 		b.Position = pos
 		b.Size = size
-		b.BackgroundColor3 = active and Col.Accent or Col.Input
+		b.BackgroundColor3 = active and (State.AccentOverride or Col.Accent) or Col.Input
 		b.Font = Enum.Font.GothamBold
 		b.TextSize = 11
 		b.TextColor3 = Col.Text
@@ -393,7 +393,7 @@ function UI.build(ctx)
 		clearContent()
 
 		if name == "home" then
-			local c = card(126)
+			local c = card(132)
 			local av = Instance.new("ImageLabel")
 			av.Size = UDim2.fromOffset(60, 60)
 			av.Position = UDim2.fromOffset(14, 14)
@@ -414,7 +414,7 @@ function UI.build(ctx)
 			t1.Parent = c
 
 			local t2 = Instance.new("TextLabel")
-			t2.Size = UDim2.new(1, -92, 0, 28)
+			t2.Size = UDim2.new(1, -92, 0, 32)
 			t2.Position = UDim2.fromOffset(84, 38)
 			t2.BackgroundTransparency = 1
 			t2.Font = Enum.Font.GothamMedium
@@ -424,18 +424,18 @@ function UI.build(ctx)
 			t2.Text = string.format("@%s  |  FPS %d  |  %dms", LP.Name, State.FPS, State.Ping)
 			t2.Parent = c
 
-			btn(c, "Copy Discord", UDim2.fromOffset(14, 86), UDim2.new(0.33, -12, 0, 28), function()
+			btn(c, "Copy Discord", UDim2.fromOffset(14, 90), UDim2.new(0.33, -12, 0, 28), function()
 				if setclipboard then setclipboard(Config.Discord) end
 			end, true)
-			btn(c, "Rejoin", UDim2.new(0.34, 0, 0, 86), UDim2.new(0.32, -8, 0, 28), function()
+			btn(c, "Rejoin", UDim2.new(0.34, 0, 0, 90), UDim2.new(0.32, -8, 0, 28), function()
 				TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LP)
 			end)
-			btn(c, "Server Hop", UDim2.new(0.67, 0, 0, 86), UDim2.new(0.33, -18, 0, 28), function()
+			btn(c, "Server Hop", UDim2.new(0.67, 0, 0, 90), UDim2.new(0.33, -18, 0, 28), function()
 				TeleportService:Teleport(game.PlaceId, LP)
 			end)
 
 		elseif name == "target" then
-			local c = card(252)
+			local c = card(256)
 			local box = Instance.new("TextBox")
 			box.Size = UDim2.new(1, -130, 0, 32)
 			box.Position = UDim2.fromOffset(12, 12)
@@ -443,7 +443,7 @@ function UI.build(ctx)
 			box.Font = Enum.Font.GothamMedium
 			box.TextSize = 11
 			box.TextColor3 = Col.Text
-			box.PlaceholderText = "Type a player name to auto-pick..."
+			box.PlaceholderText = "Type jamun -> auto picks BBZ_JAMUN..."
 			box.Text = State.TargetName or ""
 			box.ClearTextOnFocus = false
 			box.Parent = c
@@ -473,19 +473,25 @@ function UI.build(ctx)
 				{ "facebang", "Face Bang" }, { "backshots", "Backshots" }, { "headsit", "Headsit" },
 				{ "kiss", "Kiss" }, { "backpack", "Backpack" }, { "headpat", "Headpat" },
 				{ "propose", "Propose" }, { "lawl", "Loot" }, { "hug", "Hug" },
-				{ "chootlelo", "Chest Lube" }, { "gojo", "Gojo" }, { "stop", "Unattach" },
+				{ "chootlelo", "Chest Lube" }, { "animcopy", "Anim Copy" }, { "stop", "Unattach" },
 			}
 			for i, a in ipairs(acts) do
 				local col, row = (i - 1) % 3, math.floor((i - 1) / 3)
 				btn(c, a[2], UDim2.new(col / 3, 12, 0, 52 + row * 48), UDim2.new(1 / 3, -18, 0, 38), function()
-					if a[1] == "stop" then Engine.stopWeld(State)
-					else Engine.startWeld(State, a[1], box.Text) end
+					if a[1] == "stop" then
+						Engine.stopWeld(State)
+						if AnimCopy then AnimCopy.stop() end
+					elseif a[1] == "animcopy" then
+						if AnimCopy then AnimCopy.start(State.Target or Engine.smartPick(box.Text)) end
+					else
+						Engine.startWeld(State, a[1], box.Text)
+					end
 					renderTab("target")
 				end, State.WeldActive and State.WeldPreset == a[1])
 			end
 
 		elseif name == "character" then
-			local c = card(204)
+			local c = card(206)
 			local box = Instance.new("TextBox")
 			box.Size = UDim2.new(0.48, -16, 0, 34)
 			box.Position = UDim2.fromOffset(12, 12)
@@ -562,19 +568,23 @@ function UI.build(ctx)
 				Engine.execChatCommand(Config, State, box.Text)
 			end, true)
 
-		elseif name == "visual" then
-			local c = card(104)
-			btn(c, "Reset Rig", UDim2.fromOffset(12, 16), UDim2.new(0.48, -16, 0, 38), function()
-				Engine.stopWeld(State)
-				Engine.setFly(State, false)
-				local h = Engine.getHum()
-				if h then h.Health = 0 end
-			end)
-			btn(c, "Stop All", UDim2.new(0.51, 0, 0, 16), UDim2.new(0.49, -16, 0, 38), function()
-				Engine.stopWeld(State)
-				Engine.setFly(State, false)
-				State.ChatSpamOn = false
-			end)
+		elseif name == "themes" then
+			local c = card(156)
+			local swatches = {
+				{ "Crimson", Color3.fromRGB(224, 34, 58) },
+				{ "Monochrome", Color3.fromRGB(235, 238, 245) },
+				{ "Neon", Color3.fromRGB(56, 189, 248) },
+				{ "Sakura", Color3.fromRGB(236, 72, 153) },
+			}
+			for i, sw in ipairs(swatches) do
+				local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
+				btn(c, sw[1], UDim2.new(col * 0.5, 12, 0, 14 + row * 64), UDim2.new(0.5, -18, 0, 50), function()
+					State.AccentOverride = sw[2]
+					StopBtn.BackgroundColor3 = sw[2]
+					CloseBtn.BackgroundColor3 = sw[2]
+					renderTab("themes")
+				end, State.AccentOverride == sw[2])
+			end
 		end
 	end
 
@@ -607,13 +617,15 @@ function UI.build(ctx)
 		end)
 	end
 
-	BrandBtn.MouseButton1Click:Connect(function()
-		setOpen(not State.MenuOpen, State.ActiveTab)
-	end)
+	BrandBtn.MouseButton1Click:Connect(function() setOpen(not State.MenuOpen, State.ActiveTab) end)
 	CloseBtn.MouseButton1Click:Connect(function() setOpen(false) end)
 	MinBtn.MouseButton1Click:Connect(function() setOpen(false) MinCap.Visible = true end)
 	MinCap.MouseButton1Click:Connect(function() MinCap.Visible = false setOpen(true, State.ActiveTab) end)
-	StopBtn.MouseButton1Click:Connect(function() Engine.stopWeld(State) Engine.setFly(State, false) end)
+	StopBtn.MouseButton1Click:Connect(function()
+		Engine.stopWeld(State)
+		Engine.setFly(State, false)
+		if AnimCopy then AnimCopy.stop() end
+	end)
 
 	task.spawn(function()
 		resizeCapsule()

@@ -1,11 +1,10 @@
 return {
-	Brand = "DIET COKE",
-	TitleText = "✦  DIET COKE",
+	Brand = "DIETCOKE",
+	TitleText = "✦  DIETCOKE",
 	Discord = "https://discord.gg/AJkXtHgY9v",
 	Prefix = ";",
 
-	-- Drift car background (62988_3.jpg):
-	-- Set BannerAssetId to a Roblox Decal/Image asset id for guaranteed load, or keep banner.jpg in repo root
+	-- Drift car background (banner.jpg in repo root or Roblox Decal/Image asset id)
 	BannerAssetId = "",
 	BannerUrl = "https://raw.githubusercontent.com/freshen6xy-star/DietCoke/main/banner.jpg",
 	TopBarAssetId = "rbxassetid://126135750072980",

@@ -76,7 +76,6 @@ local WeldOffsets = {
 }
 
 function Engine.stopWeld(State)
-	State.StopGen = (State.StopGen or 0) + 1
 	if State.WeldConn then State.WeldConn:Disconnect() State.WeldConn = nil end
 	if State.SpinConn then State.SpinConn:Disconnect() State.SpinConn = nil end
 	if State.OrbitConn then State.OrbitConn:Disconnect() State.OrbitConn = nil end
@@ -249,9 +248,7 @@ function Engine.bindLoops(Config, State)
 
 	RunService.Heartbeat:Connect(function()
 		local r = Engine.getRoot()
-		if r and State.AntiVoid and r.Position.Y < -60 then
-			r.CFrame = CFrame.new(0, 24, 0)
-		end
+		if r and State.AntiVoid and r.Position.Y < -60 then r.CFrame = CFrame.new(0, 24, 0) end
 		if r and State.AntiFling and r.AssemblyAngularVelocity.Magnitude > 140 then
 			r.AssemblyAngularVelocity = Vector3.zero
 		end
@@ -278,11 +275,7 @@ function Engine.bindLoops(Config, State)
 
 	task.spawn(function()
 		while true do
-			if State.ChatSpamOn then
-				local payload = State.ChatMode == "message" and State.ChatMessage
-					or (State.ChatMode .. " " .. (State.ChatTarget ~= "" and State.ChatTarget or "DietCoke"))
-				if Engine.sendChat(payload) then State.ChatCount += 1 end
-			end
+			if State.ChatSpamOn then Engine.sendChat(State.ChatMessage) end
 			task.wait(2)
 		end
 	end)
