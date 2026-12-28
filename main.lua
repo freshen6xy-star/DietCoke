@@ -1,4 +1,4 @@
--- DIETCOKE Hub Final Clean Modular Entrypoint
+-- DIETCOKE Hub v3 Compact Modular Entrypoint
 local BASE = "https://raw.githubusercontent.com/freshen6xy-star/DietCoke/main/"
 
 local function fetchModule(rel)
