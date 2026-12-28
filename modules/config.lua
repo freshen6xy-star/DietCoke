@@ -1,6 +1,6 @@
 return {
-	Brand = "DIETCOKE",
-	TitleText = "✦  DIETCOKE",
+	Brand = "DIET COKE",
+	TitleText = "✦  DIET COKE",
 	Discord = "https://discord.gg/AJkXtHgY9v",
 	Prefix = ";",
 

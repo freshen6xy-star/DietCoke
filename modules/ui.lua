@@ -72,12 +72,12 @@ function UI.build(ctx)
 	if not PG then return end
 
 	pcall(function()
-		local old = PG:FindFirstChild("DietCokeJamunUI")
+		local old = PG:FindFirstChild("DietCokeUI")
 		if old then old:Destroy() end
 	end)
 
 	local ScreenGui = Instance.new("ScreenGui")
-	ScreenGui.Name = "DietCokeJamunUI"
+	ScreenGui.Name = "DietCokeUI"
 	ScreenGui.ResetOnSpawn = false
 	ScreenGui.IgnoreGuiInset = true
 	ScreenGui.DisplayOrder = 100
@@ -213,7 +213,7 @@ function UI.build(ctx)
 	ContentLayout.Padding = UDim.new(0, 8)
 	ContentLayout.Parent = Content
 
-	-- TopCapsule (Jamun Island)
+	-- TopCapsule (Diet Coke Island)
 	local TopCapsule = Instance.new("Frame")
 	TopCapsule.Name = "TopCapsule"
 	TopCapsule.AnchorPoint = Vector2.new(1, 0)
@@ -443,7 +443,7 @@ function UI.build(ctx)
 			box.Font = Enum.Font.GothamMedium
 			box.TextSize = 11
 			box.TextColor3 = Col.Text
-			box.PlaceholderText = "Type jamun -> auto picks BBZ_JAMUN..."
+			box.PlaceholderText = "Type a player name to auto-pick..."
 			box.Text = State.TargetName or ""
 			box.ClearTextOnFocus = false
 			box.Parent = c
