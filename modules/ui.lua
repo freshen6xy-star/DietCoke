@@ -37,7 +37,7 @@ local function applyBanner(Config, targets)
 		if Config.BannerAssetId and Config.BannerAssetId ~= "" then
 			for _, img in ipairs(targets) do
 				img.Image = Config.BannerAssetId
-				img.ImageTransparency = 0.45
+				img.ImageTransparency = 0.48
 			end
 			ok = true
 		end
@@ -53,7 +53,7 @@ local function applyBanner(Config, targets)
 					if asset and asset ~= "" then
 						for _, img in ipairs(targets) do
 							img.Image = asset
-							img.ImageTransparency = 0.45
+							img.ImageTransparency = 0.48
 						end
 						ok = true
 					end
@@ -86,24 +86,25 @@ function UI.build(ctx)
 	local Backdrop = Instance.new("Frame")
 	Backdrop.Size = UDim2.fromScale(1, 1)
 	Backdrop.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-	Backdrop.BackgroundTransparency = 0.62
+	Backdrop.BackgroundTransparency = 0.68
 	Backdrop.BorderSizePixel = 0
 	Backdrop.Visible = false
 	Backdrop.Parent = ScreenGui
 
-	local W, H = 510, 520
+	-- Positioned strictly BELOW TopCapsule so nothing overlaps or clips
+	local W, H = 468, 360
 	local Panel = Instance.new("Frame")
 	Panel.Name = "MainGUI"
 	Panel.Size = UDim2.fromOffset(W, H)
-	Panel.AnchorPoint = Vector2.new(1, 0.5)
-	Panel.Position = UDim2.new(1, -14, 0.55, 0)
+	Panel.AnchorPoint = Vector2.new(1, 0)
+	Panel.Position = UDim2.new(1, -12, 0, 54)
 	Panel.BackgroundColor3 = Col.Bg
 	Panel.BackgroundTransparency = 0.06
 	Panel.BorderSizePixel = 0
 	Panel.Visible = false
 	Panel.ClipsDescendants = true
 	Panel.Parent = ScreenGui
-	corner(Panel, 20)
+	corner(Panel, 18)
 
 	local PanelScale = Instance.new("UIScale")
 	PanelScale.Scale = 1
@@ -118,9 +119,17 @@ function UI.build(ctx)
 	PanelBg.ScaleType = Enum.ScaleType.Crop
 	PanelBg.ZIndex = 0
 	PanelBg.Parent = Panel
-	corner(PanelBg, 20)
+	corner(PanelBg, 18)
 
-	local panelStroke = stroke(Panel, Col.Text, 1.5, 0.2)
+	local PanelShade = Instance.new("Frame")
+	PanelShade.Size = UDim2.fromScale(1, 1)
+	PanelShade.BackgroundColor3 = Col.Bg
+	PanelShade.BackgroundTransparency = 0.48
+	PanelShade.BorderSizePixel = 0
+	PanelShade.ZIndex = 1
+	PanelShade.Parent = Panel
+
+	local panelStroke = stroke(Panel, Col.Text, 1.4, 0.2)
 	local shim = Instance.new("UIGradient")
 	shim.Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 1),
@@ -133,20 +142,20 @@ function UI.build(ctx)
 	shim.Parent = panelStroke
 
 	local TitleBar = Instance.new("Frame")
-	TitleBar.Size = UDim2.new(1, 0, 0, 42)
+	TitleBar.Size = UDim2.new(1, 0, 0, 40)
 	TitleBar.BackgroundColor3 = Col.Panel
 	TitleBar.BackgroundTransparency = 0.22
 	TitleBar.BorderSizePixel = 0
 	TitleBar.ZIndex = 10
 	TitleBar.Parent = Panel
-	corner(TitleBar, 20)
+	corner(TitleBar, 18)
 
 	local TitleLbl = Instance.new("TextLabel")
-	TitleLbl.Size = UDim2.new(0.55, 0, 1, 0)
-	TitleLbl.Position = UDim2.fromOffset(16, 0)
+	TitleLbl.Size = UDim2.new(0.56, 0, 1, 0)
+	TitleLbl.Position = UDim2.fromOffset(14, 0)
 	TitleLbl.BackgroundTransparency = 1
 	TitleLbl.Font = Enum.Font.GothamBlack
-	TitleLbl.TextSize = 14
+	TitleLbl.TextSize = 13
 	TitleLbl.TextColor3 = Col.Text
 	TitleLbl.TextXAlignment = Enum.TextXAlignment.Left
 	TitleLbl.Text = Config.TitleText
@@ -154,8 +163,8 @@ function UI.build(ctx)
 	TitleLbl.Parent = TitleBar
 
 	local StopBtn = Instance.new("TextButton")
-	StopBtn.Size = UDim2.fromOffset(64, 24)
-	StopBtn.Position = UDim2.new(1, -126, 0.5, -12)
+	StopBtn.Size = UDim2.fromOffset(62, 24)
+	StopBtn.Position = UDim2.new(1, -124, 0.5, -12)
 	StopBtn.BackgroundColor3 = Col.Accent
 	StopBtn.Font = Enum.Font.GothamBold
 	StopBtn.TextSize = 10
@@ -163,11 +172,11 @@ function UI.build(ctx)
 	StopBtn.Text = "STOP"
 	StopBtn.ZIndex = 11
 	StopBtn.Parent = TitleBar
-	corner(StopBtn, 9)
+	corner(StopBtn, 8)
 
 	local MinBtn = Instance.new("TextButton")
 	MinBtn.Size = UDim2.fromOffset(24, 24)
-	MinBtn.Position = UDim2.new(1, -58, 0.5, -12)
+	MinBtn.Position = UDim2.new(1, -56, 0.5, -12)
 	MinBtn.BackgroundColor3 = Col.Input
 	MinBtn.Font = Enum.Font.GothamBold
 	MinBtn.TextSize = 12
@@ -179,7 +188,7 @@ function UI.build(ctx)
 
 	local CloseBtn = Instance.new("TextButton")
 	CloseBtn.Size = UDim2.fromOffset(24, 24)
-	CloseBtn.Position = UDim2.new(1, -30, 0.5, -12)
+	CloseBtn.Position = UDim2.new(1, -28, 0.5, -12)
 	CloseBtn.BackgroundColor3 = Col.Accent
 	CloseBtn.Font = Enum.Font.GothamBold
 	CloseBtn.TextSize = 14
@@ -190,8 +199,8 @@ function UI.build(ctx)
 	corner(CloseBtn, 12)
 
 	local Content = Instance.new("ScrollingFrame")
-	Content.Size = UDim2.new(1, -24, 1, -56)
-	Content.Position = UDim2.fromOffset(12, 48)
+	Content.Size = UDim2.new(1, -20, 1, -50)
+	Content.Position = UDim2.fromOffset(10, 46)
 	Content.BackgroundTransparency = 1
 	Content.ScrollBarThickness = 3
 	Content.ScrollBarImageColor3 = Col.Text
@@ -201,21 +210,22 @@ function UI.build(ctx)
 	Content.Parent = Panel
 
 	local ContentLayout = Instance.new("UIListLayout")
-	ContentLayout.Padding = UDim.new(0, 10)
+	ContentLayout.Padding = UDim.new(0, 8)
 	ContentLayout.Parent = Content
 
+	-- TopCapsule (Jamun Island)
 	local TopCapsule = Instance.new("Frame")
 	TopCapsule.Name = "TopCapsule"
 	TopCapsule.AnchorPoint = Vector2.new(1, 0)
-	TopCapsule.Size = UDim2.fromOffset(220, 34)
-	TopCapsule.Position = UDim2.new(1, -10, 0, 10)
+	TopCapsule.Size = UDim2.fromOffset(240, 34)
+	TopCapsule.Position = UDim2.new(1, -12, 0, 10)
 	TopCapsule.BackgroundColor3 = Col.Bg
 	TopCapsule.BackgroundTransparency = 0.06
 	TopCapsule.ClipsDescendants = true
 	TopCapsule.ZIndex = 100
 	TopCapsule.Parent = ScreenGui
 	corner(TopCapsule, 17)
-	local topStroke = stroke(TopCapsule, Col.Text, 1.5, 0.15)
+	local topStroke = stroke(TopCapsule, Col.Text, 1.4, 0.18)
 	local topGrad = Instance.new("UIGradient")
 	topGrad.Transparency = shim.Transparency
 	topGrad.Parent = topStroke
@@ -230,7 +240,7 @@ function UI.build(ctx)
 	TopBg.Parent = TopCapsule
 	corner(TopBg, 17)
 
-	applyBanner(Config, { PanelBg })
+	applyBanner(Config, { PanelBg, TopBg })
 
 	local Inner = Instance.new("Frame")
 	Inner.Size = UDim2.fromScale(1, 1)
@@ -270,7 +280,7 @@ function UI.build(ctx)
 	ClockLbl.Font = Enum.Font.GothamBold
 	ClockLbl.TextSize = 10
 	ClockLbl.TextColor3 = Col.Text2
-	ClockLbl.Text = "--:--"
+	ClockLbl.Text = os.date("%I:%M %p")
 	ClockLbl.Visible = false
 	ClockLbl.LayoutOrder = 1
 	ClockLbl.ZIndex = 103
@@ -312,7 +322,7 @@ function UI.build(ctx)
 	end)
 
 	local BrandBtn = Instance.new("TextButton")
-	BrandBtn.Size = UDim2.fromOffset(66, 20)
+	BrandBtn.Size = UDim2.fromOffset(68, 20)
 	BrandBtn.BackgroundTransparency = 1
 	BrandBtn.Font = Enum.Font.GothamBlack
 	BrandBtn.TextSize = 10
@@ -354,10 +364,10 @@ function UI.build(ctx)
 		local f = Instance.new("Frame")
 		f.Size = UDim2.new(1, -4, 0, h)
 		f.BackgroundColor3 = Col.Card
-		f.BackgroundTransparency = 0.16
+		f.BackgroundTransparency = 0.22
 		f.BorderSizePixel = 0
 		f.Parent = Content
-		corner(f, 14)
+		corner(f, 12)
 		stroke(f, Col.Text, 1, 0.68)
 		return f
 	end
@@ -372,7 +382,7 @@ function UI.build(ctx)
 		b.TextColor3 = Col.Text
 		b.Text = txt
 		b.Parent = parent
-		corner(b, 9)
+		corner(b, 8)
 		b.MouseButton1Click:Connect(cb)
 		return b
 	end
@@ -383,29 +393,29 @@ function UI.build(ctx)
 		clearContent()
 
 		if name == "home" then
-			local c = card(128)
+			local c = card(126)
 			local av = Instance.new("ImageLabel")
-			av.Size = UDim2.fromOffset(64, 64)
+			av.Size = UDim2.fromOffset(60, 60)
 			av.Position = UDim2.fromOffset(14, 14)
 			av.BackgroundColor3 = Col.Input
 			av.Parent = c
-			corner(av, 32)
+			corner(av, 30)
 			pcall(function() av.Image = CapAv.Image end)
 
 			local t1 = Instance.new("TextLabel")
-			t1.Size = UDim2.new(1, -96, 0, 24)
-			t1.Position = UDim2.fromOffset(88, 14)
+			t1.Size = UDim2.new(1, -92, 0, 22)
+			t1.Position = UDim2.fromOffset(84, 14)
 			t1.BackgroundTransparency = 1
 			t1.Font = Enum.Font.GothamBlack
-			t1.TextSize = 16
+			t1.TextSize = 15
 			t1.TextColor3 = Col.Text
 			t1.TextXAlignment = Enum.TextXAlignment.Left
 			t1.Text = LP.DisplayName
 			t1.Parent = c
 
 			local t2 = Instance.new("TextLabel")
-			t2.Size = UDim2.new(1, -96, 0, 32)
-			t2.Position = UDim2.fromOffset(88, 38)
+			t2.Size = UDim2.new(1, -92, 0, 28)
+			t2.Position = UDim2.fromOffset(84, 38)
 			t2.BackgroundTransparency = 1
 			t2.Font = Enum.Font.GothamMedium
 			t2.TextSize = 11
@@ -414,20 +424,20 @@ function UI.build(ctx)
 			t2.Text = string.format("@%s  |  FPS %d  |  %dms", LP.Name, State.FPS, State.Ping)
 			t2.Parent = c
 
-			btn(c, "Copy Discord", UDim2.fromOffset(14, 88), UDim2.new(0.33, -12, 0, 28), function()
+			btn(c, "Copy Discord", UDim2.fromOffset(14, 86), UDim2.new(0.33, -12, 0, 28), function()
 				if setclipboard then setclipboard(Config.Discord) end
 			end, true)
-			btn(c, "Rejoin", UDim2.new(0.34, 0, 0, 88), UDim2.new(0.32, -8, 0, 28), function()
+			btn(c, "Rejoin", UDim2.new(0.34, 0, 0, 86), UDim2.new(0.32, -8, 0, 28), function()
 				TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LP)
 			end)
-			btn(c, "Server Hop", UDim2.new(0.67, 0, 0, 88), UDim2.new(0.33, -18, 0, 28), function()
+			btn(c, "Server Hop", UDim2.new(0.67, 0, 0, 86), UDim2.new(0.33, -18, 0, 28), function()
 				TeleportService:Teleport(game.PlaceId, LP)
 			end)
 
 		elseif name == "target" then
-			local c = card(258)
+			local c = card(252)
 			local box = Instance.new("TextBox")
-			box.Size = UDim2.new(1, -134, 0, 32)
+			box.Size = UDim2.new(1, -130, 0, 32)
 			box.Position = UDim2.fromOffset(12, 12)
 			box.BackgroundColor3 = Col.Input
 			box.Font = Enum.Font.GothamMedium
@@ -440,8 +450,8 @@ function UI.build(ctx)
 			corner(box, 8)
 
 			local badge = Instance.new("TextLabel")
-			badge.Size = UDim2.fromOffset(108, 32)
-			badge.Position = UDim2.new(1, -120, 0, 12)
+			badge.Size = UDim2.fromOffset(104, 32)
+			badge.Position = UDim2.new(1, -116, 0, 12)
 			badge.BackgroundColor3 = Col.Input
 			badge.Font = Enum.Font.GothamBold
 			badge.TextSize = 10
@@ -467,7 +477,7 @@ function UI.build(ctx)
 			}
 			for i, a in ipairs(acts) do
 				local col, row = (i - 1) % 3, math.floor((i - 1) / 3)
-				btn(c, a[2], UDim2.new(col / 3, 12, 0, 54 + row * 48), UDim2.new(1 / 3, -18, 0, 38), function()
+				btn(c, a[2], UDim2.new(col / 3, 12, 0, 52 + row * 48), UDim2.new(1 / 3, -18, 0, 38), function()
 					if a[1] == "stop" then Engine.stopWeld(State)
 					else Engine.startWeld(State, a[1], box.Text) end
 					renderTab("target")
@@ -475,7 +485,7 @@ function UI.build(ctx)
 			end
 
 		elseif name == "character" then
-			local c = card(206)
+			local c = card(204)
 			local box = Instance.new("TextBox")
 			box.Size = UDim2.new(0.48, -16, 0, 34)
 			box.Position = UDim2.fromOffset(12, 12)
@@ -509,14 +519,14 @@ function UI.build(ctx)
 
 			for i, k in ipairs({ "AntiVoid", "AntiFling", "AntiAFK", "AntiSit" }) do
 				local col, row = (i - 1) % 2, math.floor((i - 1) / 2)
-				btn(c, k .. ": " .. (State[k] and "ON" or "OFF"), UDim2.new(col * 0.5, 12, 0, 104 + row * 46), UDim2.new(0.5, -18, 0, 36), function()
+				btn(c, k .. ": " .. (State[k] and "ON" or "OFF"), UDim2.new(col * 0.5, 12, 0, 102 + row * 46), UDim2.new(0.5, -18, 0, 36), function()
 					State[k] = not State[k]
 					renderTab("character")
 				end, State[k])
 			end
 
 		elseif name == "chat" then
-			local c = card(136)
+			local c = card(132)
 			local box = Instance.new("TextBox")
 			box.Size = UDim2.new(1, -24, 0, 34)
 			box.Position = UDim2.fromOffset(12, 12)
@@ -530,12 +540,12 @@ function UI.build(ctx)
 			corner(box, 8)
 			box.FocusLost:Connect(function() State.ChatMessage = box.Text end)
 
-			btn(c, "Send", UDim2.fromOffset(12, 58), UDim2.new(0.33, -12, 0, 36), function() Engine.sendChat(box.Text) end)
-			btn(c, "Spam", UDim2.new(0.34, 0, 0, 58), UDim2.new(0.32, -8, 0, 36), function() State.ChatSpamOn = true renderTab("chat") end, State.ChatSpamOn)
-			btn(c, "Stop", UDim2.new(0.67, 0, 0, 58), UDim2.new(0.33, -18, 0, 36), function() State.ChatSpamOn = false renderTab("chat") end)
+			btn(c, "Send", UDim2.fromOffset(12, 56), UDim2.new(0.33, -12, 0, 36), function() Engine.sendChat(box.Text) end)
+			btn(c, "Spam", UDim2.new(0.34, 0, 0, 56), UDim2.new(0.32, -8, 0, 36), function() State.ChatSpamOn = true renderTab("chat") end, State.ChatSpamOn)
+			btn(c, "Stop", UDim2.new(0.67, 0, 0, 56), UDim2.new(0.33, -18, 0, 36), function() State.ChatSpamOn = false renderTab("chat") end)
 
 		elseif name == "commands" then
-			local c = card(128)
+			local c = card(120)
 			local box = Instance.new("TextBox")
 			box.Size = UDim2.new(1, -96, 0, 34)
 			box.Position = UDim2.fromOffset(12, 12)
@@ -553,7 +563,7 @@ function UI.build(ctx)
 			end, true)
 
 		elseif name == "visual" then
-			local c = card(112)
+			local c = card(104)
 			btn(c, "Reset Rig", UDim2.fromOffset(12, 16), UDim2.new(0.48, -16, 0, 38), function()
 				Engine.stopWeld(State)
 				Engine.setFly(State, false)
@@ -574,10 +584,10 @@ function UI.build(ctx)
 			renderTab(tabName or State.ActiveTab)
 			Backdrop.Visible = true
 			Panel.Visible = true
-			PanelScale.Scale = 0.92
-			tween(PanelScale, { Scale = 1 }, 0.2)
+			PanelScale.Scale = 0.94
+			tween(PanelScale, { Scale = 1 }, 0.18)
 		else
-			tween(PanelScale, { Scale = 0.94 }, 0.14)
+			tween(PanelScale, { Scale = 0.95 }, 0.14)
 			task.delay(0.15, function()
 				if not State.MenuOpen then
 					Panel.Visible = false
@@ -607,7 +617,7 @@ function UI.build(ctx)
 
 	task.spawn(function()
 		resizeCapsule()
-		task.wait(2.4)
+		task.wait(2.2)
 		WelcomeLbl.Visible = false
 		ClockLbl.Visible = true
 		for _, b in pairs(tabBtns) do b.Visible = true end
