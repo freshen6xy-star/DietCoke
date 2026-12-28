@@ -1,4 +1,4 @@
--- DIET COKE Hub Entrypoint (Full UI source + modular loader)
+-- DIETCOKE Hub Final Clean Modular Entrypoint
 local BASE = "https://raw.githubusercontent.com/freshen6xy-star/DietCoke/main/"
 
 local function fetchModule(rel)
@@ -12,22 +12,22 @@ local function fetchModule(rel)
 	return okRun and mod or nil
 end
 
-local Config = fetchModule("modules/config.lua")
-local State  = fetchModule("modules/state.lua")
-local Engine = fetchModule("modules/engine.lua")
-local UI     = fetchModule("modules/ui.lua")
+local Config   = fetchModule("modules/config.lua")
+local State    = fetchModule("modules/state.lua")
+local Engine   = fetchModule("modules/engine.lua")
+local AnimCopy = fetchModule("modules/animcopy.lua")
+local UI       = fetchModule("modules/ui.lua")
 
 if not (Config and State and Engine and UI) then
-	warn("[DIETCOKE] Missing modules/ files in repo; upload modules/config.lua, state.lua, engine.lua, ui.lua.")
+	warn("[DIETCOKE] Missing modules/ files in repo.")
 	return
 end
 
-local ctx = {
+Engine.bindLoops(Config, State)
+UI.build({
 	Config = Config,
 	State = State,
 	Engine = Engine,
+	AnimCopy = AnimCopy,
 	UI = UI,
-}
-
-Engine.bindLoops(Config, State)
-UI.build(ctx)
+})
